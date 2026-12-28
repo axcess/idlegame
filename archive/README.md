@@ -1,14 +1,10 @@
 # Archive (Historical Reference Only)
 
-Everything in this folder is **superseded pre-Kolvak Idle exploration** preserved from Saves 001 and 002.
+Everything in this folder is **archived prior exploration** preserved from Saves 001–004.
 
 > **Do NOT import code, copy styles, or treat these files as active requirements.**
 
-## Active Source of Truth
-- [AGENTS.md](../AGENTS.md) — Architecture, UI, tech stack, and workflow rules
-- [docs/ROADMAP.md](../docs/ROADMAP.md) — Active **Ring 1 MVP** scope and deferred Rings 2–4 backlog
-- [docs/TRAPS.md](../docs/TRAPS.md) — Rejected ideas and technical traps
-
 ## What Is Archived Here
-- **`v0-design/`** — Pre-Kolvak working docs (`00-vision-and-pillars.md`–`04-mvp-vertical-slice.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md`). Superseded because they specified a dark cel-shaded dashboard UI, 7-skill/Drone Extractor/Mayhem scope, and a competing vertical-slice spec.
-- **`v0-prototype/`** — Early standalone HTML exploration (`index.html`, `styles.css`, `src/`, `test/`, `build-standalone.mjs`, `standalone.html`). Superseded due to dark-mode aesthetic, Rings 2–4 scope creep, `Math.random` defaults, monolithic files, hardcoded tuning constants, and `node:test` instead of Vitest.
+- **`kolvak-idle/`** — Complete **Kolvak Idle** Ring 1 MVP (Vite + Vitest, light-mode paper/ink documentation UI, deterministic Mulberry32 seeded tick loop, 5/5 passing tests, `AGENTS.md`, `docs/{ROADMAP,STATE,TRAPS}.md`). Archived in Save 004 when pivoting to a school-management idle game inspired by *Pocket Academy* × *Melvor Idle*.
+- **`v0-design/`** — Pre-Kolvak *Borderlands × Melvor Idle* design docs (`00-vision-and-pillars.md`–`04-mvp-vertical-slice.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md`).
+- **`v0-prototype/`** — Early standalone dark-mode HTML vertical slice (`standalone.html`, `src/`, `test/`).

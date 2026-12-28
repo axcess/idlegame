@@ -9,6 +9,7 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
 | **001** | `save/001-design-foundation` | 2026-12-27 | Initial *Borderlands × Melvor Idle* V2 audited design foundation *(archived in Save 003)* |
 | **002** | `save/002-playable-html-prototype` | 2026-12-27 | Playable zero-dependency HTML/CSS/JS vertical slice, tests & standalone bundle *(archived in Save 003)* |
 | **003** | `save/003-kolvak-audit-archive` | 2026-12-28 | Adopted **Kolvak Idle** rules (`AGENTS.md`, `ROADMAP.md`, `TRAPS.md`) and archived superseded v0 docs & prototype |
+| **004** | `save/004-archive-kolvak-pivot-school` | 2026-12-28 | Archived **Kolvak Idle** Ring 1 MVP into `archive/kolvak-idle/` and cleared root for school-management idle pivot |
 
 ---
 
@@ -69,3 +70,17 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
 ### Suggested Focus for Save 004
 
 - Set up **Ring 1 MVP** tooling (`package.json`, Vite, Vitest) and design the pure `/src/data/` definitions (1 starter zone, 2 enemies, 2 manufacturers with distinct behaviors, elemental multipliers, and auto-sell rarity rules).
+
+---
+
+## Save 004 — `save/004-archive-kolvak-pivot-school`
+
+- **Date:** 2026-12-28
+- **Commit Message:** `save(004): archive Kolvak Idle Ring 1 MVP and clear root for school idle pivot`
+- **Status:** Clean repo root ready for new game rules/design; entire **Kolvak Idle** Ring 1 MVP preserved intact in `archive/kolvak-idle/`.
+
+### What Changed
+
+- Archived **Kolvak Idle** Ring 1 MVP (`AGENTS.md`, `index.html`, `package.json`, `package-lock.json`, `vite.config.js`, `src/`, `tests/`, `docs/{ROADMAP,STATE,TRAPS}.md`) into `archive/kolvak-idle/`.
+- Removed untracked build/install folders (`dist/`, `node_modules/`) from root.
+- Pivoted active exploration to a **Kairosoft *Pocket Academy* × *Melvor Idle* school-management idle game** (no tile building).

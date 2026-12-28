@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kolvak Idle — Field Manual &amp; Combat Ledger</title>
+  <meta name="description" content="Kolvak Idle Ring 1 MVP: deterministic menu-driven idle looter-RPG with distinct weapon manufacturers, elemental counters, and smart auto-sell filtering." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f7f5f0' stroke='%23181715' stroke-width='2'/%3E%3Cpath d='M9 23V9h3v6l6-6h4l-7 7 7 7h-4l-6-6v6z' fill='%23b84a1b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/ui/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="site-header">
+      <div class="header-brand">
+        <h1>Kolvak Idle</h1>
+        <span class="version-tag">Ring 1 MVP · Red Mesa Outpost</span>
+      </div>
+      <div class="header-metrics mono">
+        <span>Credits <strong id="hdr-credits">0</strong></span>
+        <span>Kills <strong id="hdr-kills">0</strong></span>
+        <span>XP <strong id="hdr-xp">0</strong></span>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="btn-toggle-combat">Pause</button>
+        <button type="button" class="btn" id="btn-offline-15m" title="Run 15 minutes of deterministic offline ticks">+15m</button>
+        <button type="button" class="btn" id="btn-offline-1h" title="Run 1 hour of deterministic offline ticks">+1h</button>
+        <button type="button" class="btn btn-quiet" id="btn-reset">Reset</button>
+      </div>
+    </header>
+
+    <div class="notice-bar hidden" id="offline-banner" role="status" aria-live="polite">
+      <span id="offline-banner-text"></span>
+      <button type="button" class="btn-link" id="btn-dismiss-offline">Dismiss</button>
+    </div>
+
+    <main class="layout" id="app-root">
+      <!-- Left Column: Combat & Zone Ledger -->
+      <section class="col-primary">
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Engagement Target</h2>
+            <span class="meta-text" id="zone-subtitle">Red Mesa Outpost</span>
+          </div>
+          <div class="target-tabs" id="enemy-selector"></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-title" id="enemy-name">Mesa Skulk</h2>
+            <span class="mono meta-text" id="enemy-kc">KC 0</span>
+          </div>
+
+          <div class="meter-group">
+            <div class="meter-row hidden" id="enemy-shield-row">
+              <div class="meter-label">
+                <span>Shield <em class="counter-hint">weak: Shock ×2.25</em></span>
+                <span class="mono" id="enemy-shield-val">0 / 0</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill fill-shield" id="enemy-shield-bar"></div></div>
+            </div>
+
+            <div class="meter-row">
+              <div class="meter-label">
+                <span>Flesh <em class="counter-hint">weak: Fire ×2.0</em></span>
+                <span class="mono" id="enemy-flesh-val">0 / 0</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill fill-flesh" id="enemy-flesh-bar"></div></div>
+            </div>
+
+            <div class="meter-row">
+              <div class="meter-label">
+                <span id="enemy-status-line">Status: none</span>
+                <span class="mono meta-text" id="enemy-atk-val">Next hit —</span>
+              </div>
+              <div class="meter-track thin"><div class="meter-fill fill-muted" id="enemy-atk-bar"></div></div>
+            </div>
+          </div>
+
+          <hr class="hairline" />
+
+          <div class="meter-group">
+            <div class="meter-row">
+              <div class="meter-label">
+                <span id="cadence-label">Magazine</span>
+                <span class="mono" id="cadence-val">0 / 0</span>
+              </div>
+              <div class="meter-track thin"><div class="meter-fill fill-ink" id="cadence-bar"></div></div>
+            </div>
+
+            <div class="player-vitals">
+              <div class="meter-row">
+                <div class="meter-label"><span>Your Shield</span><span class="mono" id="player-shield-val">60 / 60</span></div>
+                <div class="meter-track thin"><div class="meter-fill fill-shield" id="player-shield-bar"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-label"><span>Your Health</span><span class="mono" id="player-hp-val">140 / 140</span></div>
+                <div class="meter-track thin"><div class="meter-fill fill-flesh" id="player-hp-bar"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Combat Ledger</h2>
+            <span class="mono meta-text" id="dmg-breakdown">Direct 0% · Crit 0% · DoT 0%</span>
+          </div>
+          <div class="combat-log" id="combat-log" aria-live="off"></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Collection Log</h2>
+            <span class="mono meta-text" id="collection-count">0 / 3 Collected</span>
+          </div>
+          <div class="collection-list" id="collection-list"></div>
+        </div>
+      </section>
+
+      <!-- Right Column: Equipped Spec Sheet & Armory -->
+      <aside class="col-secondary">
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Equipped Armament</h2>
+            <span class="mono meta-text" id="equipped-dps">0 DPS</span>
+          </div>
+          <div id="equipped-sheet"></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Armory <span class="mono meta-text" id="bag-count">(0/24)</span></h2>
+            <label class="filter-control">
+              <span>Auto-sell</span>
+              <select id="auto-sell-select" aria-label="Auto-sell rarity threshold">
+                <option value="none">Off</option>
+                <option value="common">Common</option>
+                <option value="uncommon">Uncommon &amp; below</option>
+                <option value="rare">Rare &amp; below</option>
+                <option value="epic">Epic &amp; below</option>
+              </select>
+            </label>
+          </div>
+          <div class="meta-text mono filter-summary" id="auto-sell-summary">Auto-sold: 0 (+0 cr) · Uniques always kept</div>
+          <div class="armory-list" id="armory-list"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
