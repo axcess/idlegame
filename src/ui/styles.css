@@ -1,0 +1,581 @@
+/* Oakridge Prep — Light-mode Academic Almanac UI.
+   Warm ivory paper, deep navy-charcoal ink, prep forest green & academic burgundy accents. */
+
+:root {
+  --paper: #f8f6f0;
+  --surface: #ffffff;
+  --inset: #f1eee5;
+  --ink: #1b2230;
+  --ink-secondary: #525a69;
+  --ink-muted: #767d8a;
+  --rule: #dcd7c9;
+  --rule-strong: #beb7a6;
+
+  --forest: #1e5631;
+  --forest-soft: #eef5f0;
+  --forest-border: #a7cbb3;
+
+  --burgundy: #8b2635;
+  --burgundy-soft: #faf0f1;
+  --burgundy-border: #ddb2b8;
+
+  --amber: #9a5b13;
+  --slate-blue: #275882;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 20px 44px;
+}
+
+/* Header */
+.almanac-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.brand-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand-group h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.calendar-pill {
+  font-size: 12px;
+  color: var(--forest);
+  background: var(--forest-soft);
+  border: 1px solid var(--forest-border);
+  border-radius: 3px;
+  padding: 2px 8px;
+  font-weight: 600;
+}
+
+.metrics-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.metrics-strip strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.header-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.day-bar-wrap {
+  margin: 10px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.day-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* Buttons */
+.btn {
+  appearance: none;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--inset);
+  border-color: var(--ink-secondary);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--forest);
+  color: #ffffff;
+  border-color: var(--forest);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #174426;
+}
+
+.btn-quiet {
+  color: var(--ink-secondary);
+}
+
+.btn-sm {
+  padding: 3px 8px;
+  font-size: 11.5px;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--burgundy);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+/* Notice */
+.notice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  background: var(--burgundy-soft);
+  border: 1px solid var(--burgundy-border);
+  border-left: 3px solid var(--burgundy);
+  border-radius: 4px;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+
+/* Grid */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.col-left,
+.col-right {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  padding: 15px 16px;
+}
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+}
+
+.subhead {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.meta {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.hairline {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 12px 0;
+}
+
+/* Progress Tracks */
+.track {
+  width: 100%;
+  height: 9px;
+  background: var(--inset);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.track.thin {
+  height: 6px;
+}
+
+.fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.16s linear;
+}
+
+.fill-forest { background: var(--forest); }
+.fill-burgundy { background: var(--burgundy); }
+.fill-slate { background: var(--slate-blue); }
+
+/* Principal Departments */
+.dept-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dept-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 10px 11px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.dept-btn:hover {
+  border-color: var(--ink-secondary);
+}
+
+.dept-btn.active {
+  background: var(--forest-soft);
+  border-color: var(--forest);
+  box-shadow: inset 3px 0 0 var(--forest);
+}
+
+.dept-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.dept-name {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.dept-lv {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.dept-desc {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  line-height: 1.35;
+}
+
+/* Programs & Synergies */
+.program-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
+.field select {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.synergy-box {
+  font-size: 12.5px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  color: var(--ink-secondary);
+}
+
+.synergy-box.active {
+  background: var(--forest-soft);
+  border-color: var(--forest-border);
+  border-left: 3px solid var(--forest);
+  color: var(--ink);
+}
+
+/* Faculty */
+.faculty-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.faculty-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+.faculty-info {
+  min-width: 0;
+}
+
+.faculty-name {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.faculty-sub {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+/* Student Roster */
+.student-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.student-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.student-card.counseled {
+  border-color: var(--forest);
+  box-shadow: inset 3px 0 0 var(--forest);
+}
+
+.student-card.senior {
+  background: var(--burgundy-soft);
+  border-color: var(--burgundy-border);
+}
+
+.student-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.student-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.grade-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--inset);
+  color: var(--ink-secondary);
+}
+
+.grade-tag.senior {
+  background: var(--burgundy);
+  color: #ffffff;
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.stat-cell span {
+  display: block;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.stat-cell strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.student-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+/* Alumni Hall */
+.alumni-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.alumni-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 10px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.alumni-row.unlocked {
+  background: var(--forest-soft);
+  border-color: var(--forest-border);
+}
+
+.alumni-name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.alumni-endowment {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+/* Chronicle Log */
+.journal-log {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 8px 10px;
+  height: 150px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.journal-row {
+  flex-shrink: 0;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+.journal-row .stamp {
+  color: var(--ink-muted);
+  margin-right: 6px;
+}
+
+.journal-row.synergy { color: var(--forest); font-weight: 600; }
+.journal-row.milestone { color: var(--burgundy); font-weight: 600; }
+.journal-row.term { color: var(--ink); font-weight: 600; }
+
+/* Responsive */
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .page {
+    padding: 14px 14px 32px;
+  }
+}
+
+@media (max-width: 540px) {
+  .dept-grid,
+  .program-row {
+    grid-template-columns: 1fr;
+  }
+}

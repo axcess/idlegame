@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oakridge Prep — School Management Idle</title>
+  <meta name="description" content="Cozy Melvor-inspired high school management idle game: guide named students from Freshman to Senior year, hire quirky faculty, discover program synergies, and build a permanent Alumni Hall." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23f8f6f0' stroke='%231e5631' stroke-width='2.5'/%3E%3Cpath d='M16 7l10 5-10 5-10-5 10-5zm-6 8.5V21c0 2 3 3.5 6 3.5s6-1.5 6-3.5v-5.5' fill='none' stroke='%231e5631' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/ui/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="almanac-header">
+      <div class="brand-group">
+        <h1>Oakridge Prep</h1>
+        <span class="calendar-pill mono" id="hdr-calendar">Year 1 · Fall Term · W1 D1</span>
+      </div>
+
+      <div class="metrics-strip mono">
+        <span>Funds <strong id="hdr-funds">$450</strong></span>
+        <span>Reputation <strong id="hdr-rep">5</strong></span>
+        <span>Lesson Plans <strong id="hdr-plans">12</strong></span>
+        <span>Alumni <strong id="hdr-grads">0</strong></span>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn" id="btn-pause">Pause</button>
+        <button type="button" class="btn" id="btn-sim-term" title="Simulate 1 full Term (15 minutes of cozy progress)">+1 Term</button>
+        <button type="button" class="btn btn-primary" id="btn-sim-year" title="Simulate 1 full Academic Year (1 hour, includes Graduation)">+1 Year</button>
+        <button type="button" class="btn btn-quiet" id="btn-reset">Reset</button>
+      </div>
+    </header>
+
+    <div class="day-bar-wrap">
+      <div class="day-bar-label">
+        <span id="term-note">New Freshman enrollment &amp; club signups</span>
+        <span class="mono" id="day-progress-txt">Day 1 / 5</span>
+      </div>
+      <div class="track thin"><div class="fill fill-forest" id="day-progress-bar"></div></div>
+    </div>
+
+    <div class="notice-bar hidden" id="offline-banner" role="status" aria-live="polite">
+      <span id="offline-banner-text"></span>
+      <button type="button" class="btn-link" id="btn-dismiss-offline">Dismiss</button>
+    </div>
+
+    <main class="layout">
+      <!-- Left Column: Principal's Desk, Programs, Faculty, Chronicle -->
+      <section class="col-left">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Principal's Focus</h2>
+            <span class="meta">1 Active Duty · Classes run continuously</span>
+          </div>
+          <div class="dept-grid" id="dept-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Campus Programs &amp; Synergies</h2>
+            <span class="meta mono" id="synergy-count">1 / 4 Discovered</span>
+          </div>
+          <div class="program-row">
+            <label class="field">
+              <span>Academic Track</span>
+              <select id="select-track" aria-label="Active Academic Track"></select>
+            </label>
+            <label class="field">
+              <span>After-School Club</span>
+              <select id="select-club" aria-label="Active After-School Club"></select>
+            </label>
+          </div>
+          <div class="synergy-box" id="synergy-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Faculty &amp; Interviews</h2>
+            <span class="meta mono" id="faculty-count">1 / 3 Hired</span>
+          </div>
+          <div class="faculty-list" id="faculty-hired"></div>
+          <hr class="hairline" />
+          <div class="subhead">Available Candidates</div>
+          <div class="faculty-list" id="faculty-candidates"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">School Chronicle</h2>
+            <span class="meta">Terms, Synergies &amp; Graduations</span>
+          </div>
+          <div class="journal-log" id="journal-log"></div>
+        </div>
+      </section>
+
+      <!-- Right Column: Student Cohort & Alumni Hall -->
+      <aside class="col-right">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Enrolled Cohort</h2>
+            <span class="meta">Freshman → Senior</span>
+          </div>
+          <div class="student-list" id="student-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Alumni Hall</h2>
+            <span class="meta mono" id="alumni-count">0 / 12 Careers</span>
+          </div>
+          <div class="meta" style="margin-bottom:10px;">Every unique career a Senior graduates into permanently endows future classes.</div>
+          <div class="alumni-list" id="alumni-list"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

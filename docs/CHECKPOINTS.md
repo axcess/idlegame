@@ -10,6 +10,7 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
 | **002** | `save/002-playable-html-prototype` | 2026-12-27 | Playable zero-dependency HTML/CSS/JS vertical slice, tests & standalone bundle *(archived in Save 003)* |
 | **003** | `save/003-kolvak-audit-archive` | 2026-12-28 | Adopted **Kolvak Idle** rules (`AGENTS.md`, `ROADMAP.md`, `TRAPS.md`) and archived superseded v0 docs & prototype |
 | **004** | `save/004-archive-kolvak-pivot-school` | 2026-12-28 | Archived **Kolvak Idle** Ring 1 MVP into `archive/kolvak-idle/` and cleared root for school-management idle pivot |
+| **005** | `save/005-oakridge-prep-mvp` | 2026-12-28 | Built **Oakridge Prep** Ring 1 MVP (Principal Focus, cozy 4-term calendar, Program Synergies, Faculty, Alumni Hall) |
 
 ---
 
@@ -84,3 +85,18 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
 - Archived **Kolvak Idle** Ring 1 MVP (`AGENTS.md`, `index.html`, `package.json`, `package-lock.json`, `vite.config.js`, `src/`, `tests/`, `docs/{ROADMAP,STATE,TRAPS}.md`) into `archive/kolvak-idle/`.
 - Removed untracked build/install folders (`dist/`, `node_modules/`) from root.
 - Pivoted active exploration to a **Kairosoft *Pocket Academy* × *Melvor Idle* school-management idle game** (no tile building).
+
+---
+
+## Save 005 — `save/005-oakridge-prep-mvp`
+
+- **Date:** 2026-12-28
+- **Commit Message:** `save(005): build Oakridge Prep Ring 1 MVP with tests and academic almanac UI`
+- **Status:** Ring 1 MVP complete, verified with 5/5 Vitest tests, Vite build, and live headless browser inspection (zero console errors).
+
+### What Was Built
+
+- Pure `/src/data/` definitions: `calendar.js` (45s/day cozy multi-day zen), `departments.js` (4 Melvor-style Principal Focus duties), `programs.js` (4 Academic Tracks, 4 Clubs, 4 Campus Synergies), `faculty.js` (6 interviewable teachers), `careers.js` (12 Alumni Hall careers + permanent Endowments).
+- Decoupled `/src/sim/` engine (`prng.js`, `school.js`, `state.js`) with zero DOM and zero `Math.random()`.
+- Light-mode Academic Almanac UI (`index.html`, `src/ui/styles.css`, `src/ui/render.js`, `src/main.js`) + `tests/school.test.js` (5/5 passing).
+- Added fresh `AGENTS.md`, `docs/STATE.md`, `docs/ROADMAP.md`, and `docs/TRAPS.md` scoped to **Oakridge Prep**.
