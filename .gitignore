@@ -1,0 +1,19 @@
+# OS / System files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Future prototyping / build outputs
+node_modules/
+dist/
+build/
+.env
+.env.local
+*.log
