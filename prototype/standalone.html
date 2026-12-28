@@ -1,0 +1,5457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vault Idle — Borderlands × Melvor Idle Prototype</title>
+  <meta name="description" content="Playable vertical-slice prototype combining Borderlands procedural guns, manufacturer gimmicks, and elemental layering with Melvor Idle's deterministic tick loop." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23131518'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f0a500' stroke-width='3'/%3E%3Cpath d='M16 7l5 15-5-4-5 4z' fill='%23f0a500'/%3E%3C/svg%3E" />
+  <style>
+/* Cel-shaded dark industrial aesthetic for Vault Idle.
+   No purple-on-dark UI theme, no neon glows, no grid backgrounds,
+   no gradient headline fills, no pulsing biscuit pills, no over-nested cards. */
+
+:root {
+  --bg-base: #131518;
+  --bg-elev: #1b1e23;
+  --bg-panel: #22262d;
+  --bg-inset: #16181c;
+  --ink: #08090b;
+  --border-subtle: #313742;
+  --text-main: #edf0f4;
+  --text-muted: #98a2b0;
+  --text-dim: #737d8c;
+
+  --accent-ochre: #f0a500;
+  --accent-ochre-dark: #b87b00;
+  --accent-teal: #2bb5c0;
+
+  --layer-shield: #38a9ff;
+  --layer-armor: #f4c430;
+  --layer-flesh: #e04747;
+  --el-corrosive: #7ed93e;
+  --el-incendiary: #ff6438;
+  --el-kinetic: #d8dde5;
+
+  --status-safe: #46c46e;
+  --status-risky: #f0a500;
+  --status-unsafe: #e04747;
+
+  --shadow-ink: 3px 3px 0 var(--ink);
+  --shadow-ink-sm: 2px 2px 0 var(--ink);
+  --radius: 6px;
+  --radius-sm: 4px;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-base);
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(240, 165, 0, 0.045), transparent 42%),
+    radial-gradient(circle at 88% 100%, rgba(43, 181, 192, 0.04), transparent 40%),
+    repeating-radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.012) 0, rgba(255, 255, 255, 0.012) 1px, transparent 1px, transparent 4px);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+button,
+select,
+input {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* App Shell */
+.app-shell {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* Left Navigation Rail */
+.sidebar {
+  background: var(--bg-elev);
+  border-right: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 14px;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.brand-block {
+  border-bottom: 2px solid var(--border-subtle);
+  padding-bottom: 12px;
+}
+
+.brand-kicker {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-ochre);
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text-main);
+}
+
+.wallet-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.wallet-cell {
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+}
+
+.wallet-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  display: block;
+}
+
+.wallet-value {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--accent-ochre);
+}
+
+.wallet-value.teal {
+  color: var(--accent-teal);
+}
+
+.focus-banner {
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-left: 4px solid var(--accent-ochre);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.focus-banner .label {
+  color: var(--text-muted);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  display: block;
+  font-weight: 700;
+}
+
+.focus-banner .value {
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: var(--bg-panel);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-ink-sm);
+  padding: 9px 10px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.nav-btn:hover {
+  background: #2b313a;
+  transform: translate(-1px, -1px);
+}
+
+.nav-btn.active {
+  background: var(--accent-ochre);
+  color: #0e1013;
+}
+
+.nav-btn.active .nav-meta {
+  color: #201a08;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.nav-btn-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nav-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.nav-meta {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--bg-inset);
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.nav-meta.alert {
+  background: var(--el-incendiary);
+  color: #110b08;
+}
+
+.nav-btn.hidden {
+  display: none;
+}
+
+.next-unlock {
+  margin-top: auto;
+  background: var(--bg-inset);
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.next-unlock strong {
+  color: var(--text-main);
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Main Area */
+.main-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  background: var(--bg-elev);
+  border-bottom: 2px solid var(--ink);
+  padding: 10px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.view-title {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.save-badge {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--bg-panel);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-ink-sm);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #2f3540;
+  transform: translate(-1px, -1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-primary {
+  background: var(--accent-ochre);
+  color: #101215;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #ffba24;
+}
+
+.btn-teal {
+  background: var(--accent-teal);
+  color: #0b1416;
+}
+
+.btn-teal:hover:not(:disabled) {
+  background: #3dd0dc;
+}
+
+.btn-danger {
+  background: #3e2020;
+  color: #ffd3d3;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #572828;
+}
+
+.btn-sm {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.btn-active,
+.btn-active:hover:not(:disabled) {
+  background: var(--accent-ochre);
+  color: #101215;
+}
+
+/* Workspace Content */
+.content-pad {
+  padding: 16px 18px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1280px;
+  width: 100%;
+}
+
+.panel {
+  background: var(--bg-panel);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+  padding: 14px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-main);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.small {
+  font-size: 12px;
+}
+
+/* Zone Grid */
+.zone-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.zone-card {
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.zone-card:hover:not(:disabled) {
+  background: #1f242c;
+  transform: translateY(-1px);
+}
+
+.zone-card.selected {
+  background: #282419;
+  box-shadow: inset 0 0 0 2px var(--accent-ochre);
+}
+
+.zone-card:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.zone-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.zone-name {
+  font-weight: 900;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.zone-lvl {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  padding: 1px 6px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.zone-layers {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--ink);
+  background: var(--bg-panel);
+  color: var(--text-main);
+  letter-spacing: 0.03em;
+}
+
+.chip-shield { background: rgba(56, 169, 255, 0.2); color: #8ecaff; }
+.chip-armor { background: rgba(244, 196, 48, 0.2); color: #ffe07c; }
+.chip-flesh { background: rgba(224, 71, 71, 0.2); color: #ff9c9c; }
+.chip-boss { background: #3e2812; color: #ffbe66; }
+
+/* Can I Idle Bar */
+.idle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+}
+
+.idle-status-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.idle-badge {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 3px;
+  border: 2px solid var(--ink);
+  color: #0d1012;
+}
+
+.idle-badge.safe { background: var(--status-safe); }
+.idle-badge.risky { background: var(--status-risky); }
+.idle-badge.unsafe { background: var(--status-unsafe); color: #fff; }
+
+.idle-metrics {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.idle-metric {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+}
+
+.idle-metric span {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+/* Combat Arena Grid */
+.arena-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.combatant-box {
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.combatant-box.recoil {
+  animation: gunRecoil 0.14s ease-out;
+}
+
+.combatant-box.detonate {
+  animation: stickyFlash 0.25s ease-out;
+}
+
+.combatant-box.ffyl-active {
+  box-shadow: inset 0 0 0 2px var(--layer-flesh);
+}
+
+@keyframes gunRecoil {
+  0% { transform: translateX(0); }
+  35% { transform: translateX(-3px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes stickyFlash {
+  0% { background-color: #4b3112; }
+  100% { background-color: var(--bg-inset); }
+}
+
+.combatant-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.combatant-name {
+  font-size: 16px;
+  font-weight: 900;
+  margin: 0;
+}
+
+.status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 20px;
+}
+
+/* Bars */
+.bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.bar-track {
+  width: 100%;
+  height: 15px;
+  background: #0d0f12;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+}
+
+.bar-track.thin {
+  height: 9px;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.09s linear;
+}
+
+.bar-fill.shield { background: var(--layer-shield); }
+.bar-fill.armor { background: var(--layer-armor); }
+.bar-fill.flesh { background: var(--layer-flesh); }
+.bar-fill.xp { background: var(--accent-teal); }
+.bar-fill.ochre { background: var(--accent-ochre); }
+.bar-fill.enemy-atk { background: #b85b35; }
+.bar-fill.reload { background: #c5cbd4; }
+.bar-fill.safe { background: var(--status-safe); }
+
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.select-ctrl {
+  background: var(--bg-panel);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.threshold-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.threshold-label input[type='range'] {
+  width: 78px;
+  accent-color: var(--accent-ochre);
+}
+
+/* Telemetry Split */
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.dps-stack {
+  display: flex;
+  width: 100%;
+  height: 18px;
+  background: #0d0f12;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.dps-seg { height: 100%; transition: width 0.2s ease; }
+.dps-direct { background: #d4dbe4; }
+.dps-crit { background: #d4a359; }
+.dps-dot { background: #2bb5c0; }
+.dps-sticky { background: #f0a500; }
+
+.dps-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  font-size: 12px;
+}
+
+.dps-legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dot-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid var(--ink);
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.combat-log {
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  height: 126px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.log-line {
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  line-height: 1.4;
+}
+
+.log-line.crit { color: #e9c47f; }
+.log-line.detonate { color: #ffba3d; }
+.log-line.drop { color: #67d387; }
+.log-line.legendary { color: #ff9624; font-weight: 800; }
+.log-line.ffyl { color: #ff8080; font-weight: 800; }
+.log-line.system { color: #68cfd8; }
+
+/* Loadout & Weapon Stat Cards */
+.loadout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.weapon-card {
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-ink-sm);
+}
+
+.weapon-card::before {
+  content: '';
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--rarity-color, #d4d8de);
+}
+
+.weapon-card.active-slot {
+  background: #232830;
+  box-shadow: var(--shadow-ink-sm), inset 0 0 0 2px var(--accent-ochre);
+}
+
+.weapon-card.legendary-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent, rgba(255, 150, 36, 0.08), transparent);
+  pointer-events: none;
+  animation: rarityBeam 3.8s ease-in-out infinite;
+}
+
+@keyframes rarityBeam {
+  0%, 55% { transform: translateX(0); }
+  100% { transform: translateX(420%); }
+}
+
+.weapon-card.empty-slot {
+  border-style: dashed;
+  border-color: var(--border-subtle);
+  justify-content: center;
+  align-items: center;
+  min-height: 132px;
+  color: var(--text-dim);
+  box-shadow: none;
+  text-align: center;
+  font-size: 12px;
+}
+
+.wc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.wc-title {
+  font-weight: 900;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--rarity-color, var(--text-main));
+}
+
+.wc-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wc-icon {
+  width: 28px;
+  height: 20px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.wc-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 6px;
+  font-size: 11px;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 6px 0;
+}
+
+.wc-stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.wc-stat span {
+  font-size: 10px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.wc-stat strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.wc-redtext {
+  font-size: 11px;
+  font-style: italic;
+  color: #ff9c5a;
+  line-height: 1.3;
+}
+
+.wc-effect {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.wc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 10px;
+}
+
+.tinker-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background: var(--bg-panel);
+  display: inline-block;
+}
+
+.pip.available {
+  background: var(--accent-teal);
+}
+
+.pip.used {
+  background: var(--accent-ochre);
+}
+
+.wc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+
+/* Custom Swap Rules Grid */
+.swap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.swap-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+}
+
+/* Skills / Sub-tabs */
+.subtab-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.skill-node {
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skill-node.active-node {
+  box-shadow: inset 0 0 0 2px var(--accent-ochre);
+}
+
+.materials-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mat-pill {
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 5px 9px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mat-pill strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-ochre);
+}
+
+.mat-pill.cat strong {
+  color: var(--accent-teal);
+}
+
+.checkpoints-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cp-cell {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.cp-cell.reached {
+  border-color: var(--status-safe);
+  color: var(--text-main);
+  background: #1a2820;
+}
+
+/* Tinker Diff Table */
+.diff-box {
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  font-size: 12px;
+}
+
+.diff-up { color: var(--status-safe); font-weight: 800; }
+.diff-down { color: var(--layer-flesh); font-weight: 800; }
+
+/* Rules / Scrapper Form */
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.rule-item {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.rule-item label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 7, 9, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.modal-card {
+  background: var(--bg-panel);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 6px 6px 0 var(--ink);
+  max-width: 720px;
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.summary-stat {
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+
+.summary-stat span {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  display: block;
+}
+
+.summary-stat strong {
+  font-size: 16px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-ochre);
+}
+
+.save-textarea {
+  width: 100%;
+  min-height: 110px;
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-main);
+  resize: vertical;
+}
+
+.toast {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  background: var(--accent-ochre);
+  color: #101215;
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow-ink);
+  border-radius: var(--radius-sm);
+  padding: 9px 14px;
+  font-weight: 800;
+  font-size: 12px;
+  z-index: 120;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.shield-card {
+  background: var(--bg-inset);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+
+.shield-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--rarity-color, var(--layer-shield));
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Responsive: side-pane & mobile */
+@media (max-width: 960px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    border-right: none;
+    border-bottom: 2px solid var(--ink);
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .brand-block {
+    padding-bottom: 8px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .wallet-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nav-list {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: #3a4250 var(--bg-inset);
+  }
+
+  .nav-list::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .nav-list::-webkit-scrollbar-track {
+    background: var(--bg-inset);
+    border-radius: 3px;
+  }
+
+  .nav-list::-webkit-scrollbar-thumb {
+    background: #3a4250;
+    border-radius: 3px;
+  }
+
+  .nav-btn {
+    width: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .next-unlock {
+    margin-top: 0;
+  }
+
+  .telemetry-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .arena-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .topbar {
+    padding: 10px 12px;
+  }
+
+  .content-pad {
+    padding: 12px;
+  }
+
+  .loadout-grid,
+  .cards-grid,
+  .zone-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand-block">
+        <div>
+          <div class="brand-kicker">Vertical Slice v0.2</div>
+          <h1 class="brand-title">VAULT IDLE</h1>
+        </div>
+        <span class="zone-lvl tabular" id="sidebar-combat-lv">LV 1</span>
+      </div>
+
+      <div class="wallet-strip">
+        <div class="wallet-cell">
+          <span class="wallet-label">Cash</span>
+          <span class="wallet-value tabular" id="wallet-cash">$60</span>
+        </div>
+        <div class="wallet-cell">
+          <span class="wallet-label">Salvage</span>
+          <span class="wallet-value teal tabular" id="wallet-parts">4</span>
+        </div>
+      </div>
+
+      <div class="focus-banner">
+        <span class="label">Active Focus</span>
+        <span class="value" id="active-focus-label">Combat — Dustbowl</span>
+      </div>
+
+      <nav class="nav-list" id="nav-list">
+        <button type="button" class="nav-btn active" id="nav-combat" data-view="combat">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+            Combat
+          </span>
+          <span class="nav-meta" id="meta-combat">Lv 1</span>
+        </button>
+
+        <button type="button" class="nav-btn" id="nav-scavenging" data-view="scavenging">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4l6 6-8 8-6-6 8-8zM3 21l5-5"/></svg>
+            Scavenging
+          </span>
+          <span class="nav-meta" id="meta-scavenging">Lv 1</span>
+        </button>
+
+        <button type="button" class="nav-btn" id="nav-loot" data-view="loot">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16v12H4zM8 7V4h8v3M4 12h16"/></svg>
+            Lost Loot
+          </span>
+          <span class="nav-meta" id="meta-loot">0/24</span>
+        </button>
+
+        <button type="button" class="nav-btn hidden" id="nav-gunsmith" data-view="gunsmith">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2-2 2.6-2.6z"/></svg>
+            Gunsmithing
+          </span>
+          <span class="nav-meta" id="meta-gunsmith">Lv 1</span>
+        </button>
+
+        <button type="button" class="nav-btn hidden" id="nav-chemlab" data-view="chemlab">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
+            Chem-Lab
+          </span>
+          <span class="nav-meta" id="meta-chemlab">Lv 1</span>
+        </button>
+      </nav>
+
+      <div class="next-unlock" id="next-unlock-box">
+        <strong>Next Unlock</strong>
+        <span id="next-unlock-text">8 Dustbowl kills or Combat Lv 3 → Relay Yard, Slot 2 &amp; Gunsmithing</span>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h2 class="view-title" id="view-heading">Combat Arena</h2>
+          <span class="save-badge" id="save-status">Auto-saved</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-teal" id="btn-sim-1h" title="Simulate 1 hour of offline catch-up">+1h Sim</button>
+          <button type="button" class="btn btn-primary" id="btn-sim-8h" title="Simulate 8 hours of offline catch-up">+8h Sim</button>
+          <button type="button" class="btn" id="btn-save-modal">Save / Reset</button>
+        </div>
+      </header>
+
+      <main class="content-pad" id="main-content">
+        <!-- Populated by ui.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Offline Summary Modal -->
+  <div class="modal-backdrop hidden" id="modal-offline" role="dialog" aria-modal="true" aria-labelledby="offline-title">
+    <div class="modal-card">
+      <div class="panel-head" style="margin-bottom: 0;">
+        <h3 class="view-title" id="offline-title">Lost Loot Machine — Catch-Up Report</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-offline">Close</button>
+      </div>
+      <div id="offline-body"></div>
+      <div class="controls-row" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-teal" id="btn-offline-open-loot">Inspect Lost Loot</button>
+        <button type="button" class="btn btn-primary" id="btn-offline-continue">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save / Export / Reset Modal -->
+  <div class="modal-backdrop hidden" id="modal-save" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+    <div class="modal-card">
+      <div class="panel-head" style="margin-bottom: 0;">
+        <h3 class="view-title" id="save-modal-title">Save Data &amp; Prototype Controls</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-save">Close</button>
+      </div>
+      <div class="small muted">Progress auto-saves locally every 5 seconds. Export JSON to back up a test run or import a save string.</div>
+      <textarea class="save-textarea" id="save-json-area" aria-label="Save JSON"></textarea>
+      <div class="controls-row" style="justify-content: space-between;">
+        <div class="controls-row">
+          <button type="button" class="btn" id="btn-export-save">Refresh Export</button>
+          <button type="button" class="btn btn-teal" id="btn-copy-save">Copy JSON</button>
+          <button type="button" class="btn btn-primary" id="btn-import-save">Import JSON</button>
+        </div>
+        <button type="button" class="btn btn-danger" id="btn-reset-save">Reset Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+(() => {
+'use strict';
+
+// --- data.js ---
+// Pure game data definitions for the Borderlands × Melvor Idle vertical-slice prototype.
+// Zero DOM dependencies. Shared by live play, offline simulation, and Node tests.
+
+const SAVE_VERSION = 1;
+const TICK_MS = 100;
+const LOST_LOOT_CAP = 24;
+const MAX_SKILL_LEVEL = 50;
+
+const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
+const RARITIES = {
+  common: {
+    id: 'common',
+    label: 'Common',
+    color: '#d4d8de',
+    bg: '#2b2f36',
+    mult: 1.0,
+    tinkerSlots: 0,
+    scrapCash: 10,
+    scrapParts: 1,
+    licensedChance: 0,
+  },
+  uncommon: {
+    id: 'uncommon',
+    label: 'Uncommon',
+    color: '#46c46e',
+    bg: '#1c2f24',
+    mult: 1.18,
+    tinkerSlots: 0,
+    scrapCash: 22,
+    scrapParts: 2,
+    licensedChance: 0,
+  },
+  rare: {
+    id: 'rare',
+    label: 'Rare',
+    color: '#3ba4ff',
+    bg: '#192a3b',
+    mult: 1.38,
+    tinkerSlots: 1,
+    scrapCash: 55,
+    scrapParts: 5,
+    licensedChance: 0.24,
+  },
+  epic: {
+    id: 'epic',
+    label: 'Epic',
+    color: '#c27dff',
+    bg: '#2c2038',
+    mult: 1.62,
+    tinkerSlots: 2, // DDR-002 / DDR-007: Purples remain competitive at endgame
+    scrapCash: 120,
+    scrapParts: 12,
+    licensedChance: 0.48,
+  },
+  legendary: {
+    id: 'legendary',
+    label: 'Legendary',
+    color: '#ff9624',
+    bg: '#382516',
+    mult: 1.88,
+    tinkerSlots: 1, // DDR-002: Deterministic 1-slot tinker cap on Legendaries
+    scrapCash: 320,
+    scrapParts: 30,
+    licensedChance: 0.65,
+  },
+};
+
+const LAYER_ORDER = ['shield', 'armor', 'flesh'];
+
+const LAYER_META = {
+  shield: { id: 'shield', label: 'Shield', color: '#38a9ff', counter: 'shock' },
+  armor: { id: 'armor', label: 'Armor', color: '#f4c430', counter: 'corrosive' },
+  flesh: { id: 'flesh', label: 'Flesh', color: '#e04747', counter: 'incendiary' },
+};
+
+const ELEMENTS = {
+  kinetic: {
+    id: 'kinetic',
+    label: 'Kinetic',
+    short: 'KIN',
+    color: '#d8dde5',
+    mult: { shield: 1.0, armor: 0.85, flesh: 1.15 },
+    dotPct: 0,
+    dotDurationSec: 0,
+    baseProcChance: 0,
+  },
+  shock: {
+    id: 'shock',
+    label: 'Shock',
+    short: 'SHK',
+    color: '#38a9ff',
+    mult: { shield: 2.5, armor: 0.8, flesh: 0.9 },
+    dotPct: 0.42,
+    dotDurationSec: 4.0,
+    baseProcChance: 0.24,
+  },
+  corrosive: {
+    id: 'corrosive',
+    label: 'Corrosive',
+    short: 'COR',
+    color: '#7ed93e',
+    mult: { shield: 0.75, armor: 2.5, flesh: 0.85 },
+    dotPct: 0.48,
+    dotDurationSec: 5.0,
+    baseProcChance: 0.24,
+  },
+  incendiary: {
+    id: 'incendiary',
+    label: 'Incendiary',
+    short: 'INC',
+    color: '#ff6438',
+    mult: { shield: 0.75, armor: 0.7, flesh: 2.5 },
+    dotPct: 0.55,
+    dotDurationSec: 4.0,
+    baseProcChance: 0.24,
+  },
+};
+
+const ELEMENT_ORDER = ['kinetic', 'shock', 'corrosive', 'incendiary'];
+const ELEMENTAL_ONLY = ['shock', 'corrosive', 'incendiary'];
+
+const MANUFACTURER_ORDER = ['jakobs', 'maliwan', 'torgue', 'vladof'];
+
+const MANUFACTURERS = {
+  jakobs: {
+    id: 'jakobs',
+    name: 'Jakobs',
+    short: 'JKB',
+    color: '#d4a359',
+    tagline: 'High crit & instant ricochet shots',
+    gimmickLabel: 'Crit Ricochet (55%)',
+    dmgMult: 1.45,
+    rpmMult: 0.82,
+    magMult: 0.75,
+    reloadMult: 0.95,
+    critBonus: 0.15,
+    critMult: 2.4,
+    procMult: 0.8,
+    dotMult: 0.9,
+    forceElemental: false,
+    allowElemental: false,
+    ricochetPct: 0.55,
+    prefixes: ['Ironwood', 'Deadeye', 'Frontier', 'Outlaw'],
+  },
+  maliwan: {
+    id: 'maliwan',
+    name: 'Maliwan',
+    short: 'MLW',
+    color: '#2bb5c0',
+    tagline: 'Guaranteed element, 3x DoT stacks & break burst',
+    gimmickLabel: 'Elemental Melt (3x DoT)',
+    dmgMult: 0.94,
+    rpmMult: 0.98,
+    magMult: 1.0,
+    reloadMult: 1.08,
+    critBonus: 0.02,
+    critMult: 1.9,
+    procMult: 2.0,
+    dotMult: 1.65,
+    forceElemental: true,
+    allowElemental: true,
+    maxDotStacks: 3,
+    layerBreakBurstMult: 1.8,
+    prefixes: ['Prism', 'Ion', 'Catalyst', 'Aegis'],
+  },
+  torgue: {
+    id: 'torgue',
+    name: 'Torgue',
+    short: 'TRG',
+    color: '#f0a500',
+    tagline: 'Sticky gyrojets stack & detonate on reload',
+    gimmickLabel: 'Sticky Detonate (+4%/stack)',
+    dmgMult: 0.96,
+    rpmMult: 0.88,
+    magMult: 0.88,
+    reloadMult: 1.04,
+    critBonus: 0.0,
+    critMult: 1.85,
+    procMult: 0.95,
+    dotMult: 1.0,
+    forceElemental: false,
+    allowElemental: true,
+    elementalChance: 0.4,
+    stickyBonusPerStack: 0.04,
+    stickyBaseRatio: 0.52,
+    prefixes: ['Brimstone', 'Shrapnel', 'Rumble', 'Demolisher'],
+  },
+  vladof: {
+    id: 'vladof',
+    name: 'Vladof',
+    short: 'VLD',
+    color: '#d9534f',
+    tagline: 'Blistering RPM, huge mags, spin-up ramp',
+    gimmickLabel: 'Spin-Up Barrage (+35% RPM)',
+    dmgMult: 0.68,
+    rpmMult: 1.65,
+    magMult: 2.0,
+    reloadMult: 1.15,
+    critBonus: 0.0,
+    critMult: 1.8,
+    procMult: 0.85,
+    dotMult: 1.0,
+    forceElemental: false,
+    allowElemental: true,
+    elementalChance: 0.48,
+    spinUpMaxBonus: 0.35,
+    prefixes: ['Volley', 'Tempest', 'Kodiak', 'Sturm'],
+  },
+};
+
+const WEAPON_TYPE_ORDER = ['pistol', 'smg', 'shotgun'];
+
+const WEAPON_TYPES = {
+  pistol: {
+    id: 'pistol',
+    label: 'Pistol',
+    baseDmg: 12.0,
+    rpm: 3.6,
+    mag: 14,
+    reloadSec: 1.35,
+    swapSec: 0.3,
+    pellets: 1,
+    critBase: 0.14,
+    accuracy: 0.94,
+    names: ['Repeater', 'Revolver', 'Sidearm', 'Handcannon'],
+  },
+  smg: {
+    id: 'smg',
+    label: 'SMG',
+    baseDmg: 6.4,
+    rpm: 7.4,
+    mag: 28,
+    reloadSec: 1.65,
+    swapSec: 0.42,
+    pellets: 1,
+    critBase: 0.11,
+    accuracy: 0.89,
+    names: ['Buzzer', 'Ripper', 'Vector', 'Carbine'],
+  },
+  shotgun: {
+    id: 'shotgun',
+    label: 'Shotgun',
+    baseDmg: 4.5, // per pellet × 6 pellets = 27 base dmg/shot
+    rpm: 1.85,
+    mag: 6,
+    reloadSec: 1.9,
+    swapSec: 0.6,
+    pellets: 6,
+    critBase: 0.10,
+    accuracy: 0.84,
+    names: ['Scattergun', 'Breacher', 'Thumper', 'Coach Gun'],
+  },
+};
+
+const PART_SLOT_ORDER = ['barrel', 'magazine', 'grip', 'accessory'];
+
+const WEAPON_PARTS = {
+  barrel: [
+    { id: 'brl_heavy', slot: 'barrel', name: 'Heavy Barrel', dmgMult: 1.14, rpmMult: 0.95, reloadMult: 1.0, magMult: 1.0, critAdd: 0.02, procAdd: 0, swapMult: 1.0 },
+    { id: 'brl_rapid', slot: 'barrel', name: 'Fluted Barrel', dmgMult: 0.96, rpmMult: 1.16, reloadMult: 1.0, magMult: 1.0, critAdd: 0.0, procAdd: 0.04, swapMult: 1.0 },
+    { id: 'brl_precision', slot: 'barrel', name: 'Rifled Barrel', dmgMult: 1.06, rpmMult: 1.0, reloadMult: 1.0, magMult: 1.0, critAdd: 0.07, procAdd: 0, swapMult: 1.0 },
+    { id: 'brl_flux', slot: 'barrel', name: 'Flux Barrel', dmgMult: 1.02, rpmMult: 1.04, reloadMult: 1.0, magMult: 1.0, critAdd: 0.0, procAdd: 0.12, swapMult: 1.0 },
+  ],
+  magazine: [
+    { id: 'mag_extended', slot: 'magazine', name: 'Extended Mag', dmgMult: 1.0, rpmMult: 1.0, reloadMult: 1.08, magMult: 1.38, critAdd: 0, procAdd: 0, swapMult: 1.0 },
+    { id: 'mag_quick', slot: 'magazine', name: 'Quickload Mag', dmgMult: 1.0, rpmMult: 1.0, reloadMult: 0.74, magMult: 0.92, critAdd: 0, procAdd: 0, swapMult: 1.0 },
+    { id: 'mag_drum', slot: 'magazine', name: 'High-Cap Drum', dmgMult: 1.04, rpmMult: 1.05, reloadMult: 1.16, magMult: 1.6, critAdd: 0, procAdd: 0, swapMult: 1.0 },
+    { id: 'mag_charged', slot: 'magazine', name: 'Overcharge Mag', dmgMult: 1.09, rpmMult: 1.0, reloadMult: 0.92, magMult: 1.0, critAdd: 0, procAdd: 0.05, swapMult: 1.0 },
+  ],
+  grip: [
+    { id: 'grp_balanced', slot: 'grip', name: 'Balanced Grip', dmgMult: 1.05, rpmMult: 1.04, reloadMult: 0.94, magMult: 1.0, critAdd: 0.02, procAdd: 0, swapMult: 0.9 },
+    { id: 'grp_tactical', slot: 'grip', name: 'Tactical Grip', dmgMult: 1.0, rpmMult: 1.0, reloadMult: 0.85, magMult: 1.0, critAdd: 0.03, procAdd: 0, swapMult: 0.72 },
+    { id: 'grp_reinforced', slot: 'grip', name: 'Reinforced Grip', dmgMult: 1.12, rpmMult: 0.98, reloadMult: 1.0, magMult: 1.1, critAdd: 0, procAdd: 0, swapMult: 1.0 },
+    { id: 'grp_coil', slot: 'grip', name: 'Coil Grip', dmgMult: 1.03, rpmMult: 1.02, reloadMult: 0.95, magMult: 1.0, critAdd: 0, procAdd: 0.1, swapMult: 0.95 },
+  ],
+  accessory: [
+    { id: 'acc_sight', slot: 'accessory', name: 'Holo Sight', dmgMult: 1.0, rpmMult: 1.0, reloadMult: 1.0, magMult: 1.0, critAdd: 0.08, procAdd: 0, swapMult: 0.95 },
+    { id: 'acc_compensator', slot: 'accessory', name: 'Muzzle Brake', dmgMult: 1.08, rpmMult: 1.08, reloadMult: 1.0, magMult: 1.0, critAdd: 0, procAdd: 0, swapMult: 1.0 },
+    { id: 'acc_sling', slot: 'accessory', name: 'Quick Sling', dmgMult: 1.04, rpmMult: 1.0, reloadMult: 0.86, magMult: 1.0, critAdd: 0, procAdd: 0, swapMult: 0.65 },
+    { id: 'acc_injector', slot: 'accessory', name: 'Elem Injector', dmgMult: 1.02, rpmMult: 1.0, reloadMult: 1.0, magMult: 1.0, critAdd: 0, procAdd: 0.15, swapMult: 1.0 },
+  ],
+};
+
+const LICENSED_PARTS = {
+  jakobs_ricochet: {
+    id: 'jakobs_ricochet',
+    manufacturer: 'jakobs',
+    label: 'Jakobs Crit-Ricochet',
+    short: 'Ricochet',
+    color: '#d4a359',
+    description: 'Crits ricochet for 40% bonus damage.',
+    critAdd: 0.05,
+    ricochetPct: 0.4,
+  },
+  maliwan_capacitor: {
+    id: 'maliwan_capacitor',
+    manufacturer: 'maliwan',
+    label: 'Maliwan Flux Core',
+    short: 'Flux Core',
+    color: '#2bb5c0',
+    description: '+18% proc chance, +35% DoT damage & +1 DoT stack.',
+    procAdd: 0.18,
+    dotMultAdd: 0.35,
+    extraDotStack: 1,
+  },
+  torgue_sticky: {
+    id: 'torgue_sticky',
+    manufacturer: 'torgue',
+    label: 'Torgue Sticky Mag',
+    short: 'Sticky Mag',
+    color: '#f0a500',
+    description: 'Shots stick gyrojets (+3% scaling/stack) that burst on reload.',
+    stickyBaseRatio: 0.35,
+    stickyBonusPerStack: 0.03,
+  },
+  vladof_spinup: {
+    id: 'vladof_spinup',
+    manufacturer: 'vladof',
+    label: 'Vladof Spin-Up',
+    short: 'Spin-Up',
+    color: '#d9534f',
+    description: 'Fire rate ramps up to +25% across each magazine.',
+    spinUpMaxBonus: 0.25,
+  },
+};
+
+const LICENSED_PART_ORDER = Object.keys(LICENSED_PARTS);
+
+// 8 Red-Text Legendaries (3 dedicated to Foreman Kragg, 5 world drops)
+const LEGENDARY_SPECS = [
+  {
+    id: 'hellwalker',
+    name: 'The Hellwalker',
+    source: 'boss',
+    sourceLabel: 'Foreman Kragg (Dedicated)',
+    manufacturer: 'jakobs',
+    type: 'shotgun',
+    element: 'incendiary',
+    redText: 'So, my demons. Your time has come.',
+    effectSummary: '10 pellets, blazing fast reload, guaranteed incendiary burn on crits.',
+    pelletsOverride: 10,
+    dmgMult: 1.25,
+    rpmMult: 1.12,
+    reloadMult: 0.72,
+    critAdd: 0.08,
+    guaranteedCritDot: true,
+    magOverride: 2,
+  },
+  {
+    id: 'unkempt_harold',
+    name: 'Unkempt Harold',
+    source: 'boss',
+    sourceLabel: 'Foreman Kragg (Dedicated)',
+    manufacturer: 'torgue',
+    type: 'pistol',
+    element: 'kinetic',
+    redText: 'Did I fire six shots, or only five? Three? Seven?',
+    effectSummary: 'Fires 5 gyrojet pellets per trigger pull for massive sticky chains.',
+    pelletsOverride: 5,
+    dmgMult: 0.78,
+    rpmMult: 1.0,
+    reloadMult: 0.95,
+    critAdd: 0.02,
+    stickyBaseRatio: 0.62,
+  },
+  {
+    id: 'plasma_coil',
+    name: 'Plasma Coil',
+    source: 'boss',
+    sourceLabel: 'Foreman Kragg (Dedicated)',
+    manufacturer: 'maliwan',
+    type: 'smg',
+    element: 'shock',
+    dualElement: 'corrosive',
+    redText: 'Do not stare into the discharge cone.',
+    effectSummary: 'Dual Shock + Corrosive bolts shred Shields & Armor simultaneously.',
+    dmgMult: 1.32,
+    rpmMult: 1.16,
+    reloadMult: 0.92,
+    critAdd: 0.04,
+    magOverride: 32,
+  },
+  {
+    id: 'the_monarch',
+    name: 'The Monarch',
+    source: 'world',
+    sourceLabel: 'World Drop (Scarce)',
+    manufacturer: 'vladof',
+    type: 'smg',
+    element: 'kinetic',
+    redText: 'The deadly sting of the monarch.',
+    effectSummary: 'Fires 4-pellet barrages with +50% max spin-up fire rate.',
+    pelletsOverride: 4,
+    dmgMult: 0.62,
+    rpmMult: 1.1,
+    reloadMult: 1.0,
+    critAdd: 0.05,
+    spinUpMaxBonus: 0.5,
+  },
+  {
+    id: 'the_butcher',
+    name: 'The Butcher',
+    source: 'world',
+    sourceLabel: 'World Drop (Scarce)',
+    manufacturer: 'vladof',
+    type: 'shotgun',
+    element: 'incendiary',
+    redText: 'Fresh meat.',
+    effectSummary: '55% chance per shot to refund ammo to the magazine—fires forever.',
+    dmgMult: 1.05,
+    rpmMult: 1.48,
+    reloadMult: 0.85,
+    critAdd: 0.03,
+    magOverride: 10,
+    refundMagChance: 0.55,
+  },
+  {
+    id: 'maggie',
+    name: 'Maggie',
+    source: 'world',
+    sourceLabel: 'World Drop (Scarce)',
+    manufacturer: 'jakobs',
+    type: 'pistol',
+    element: 'kinetic',
+    redText: "Monty's wife don't take no guff.",
+    effectSummary: '6-pellet Jakobs revolver; every crit pellet triggers a ricochet.',
+    pelletsOverride: 6,
+    dmgMult: 0.44,
+    rpmMult: 1.25,
+    reloadMult: 0.85,
+    critAdd: 0.1,
+  },
+  {
+    id: 'storm_front',
+    name: 'Storm Front',
+    source: 'world',
+    sourceLabel: 'World Drop (Scarce)',
+    manufacturer: 'maliwan',
+    type: 'pistol',
+    element: 'shock',
+    redText: 'Sometimes lightning DOES strike twice.',
+    effectSummary: 'Every 3rd shot triggers a high-voltage Shock arc (+120% dmg).',
+    dmgMult: 1.18,
+    rpmMult: 1.15,
+    reloadMult: 0.9,
+    critAdd: 0.05,
+    arcEveryN: 3,
+    arcMult: 1.2,
+  },
+  {
+    id: 'flakker',
+    name: 'Flakker',
+    source: 'world',
+    sourceLabel: 'World Drop (Scarce)',
+    manufacturer: 'torgue',
+    type: 'shotgun',
+    element: 'corrosive',
+    redText: 'Flak the world.',
+    effectSummary: 'Airburst rounds hit Armor & Flesh with bonus corrosive blasts.',
+    pelletsOverride: 3,
+    dmgMult: 1.18,
+    rpmMult: 0.95,
+    reloadMult: 0.82,
+    critAdd: 0.0,
+    airburstArmorMult: 1.45,
+  },
+];
+
+const LEGENDARY_BY_ID = Object.fromEntries(LEGENDARY_SPECS.map((spec) => [spec.id, spec]));
+
+const SHIELD_ARCHETYPES = {
+  standard: {
+    id: 'standard',
+    label: 'Standard',
+    capMult: 1.0,
+    rateMult: 1.0,
+    delayMult: 1.0,
+    effect: 'Balanced capacity and recharge.',
+  },
+  nova: {
+    id: 'nova',
+    label: 'Nova',
+    capMult: 0.92,
+    rateMult: 0.95,
+    delayMult: 1.05,
+    effect: 'Unleashes an elemental Nova blast when broken.',
+  },
+  amp: {
+    id: 'amp',
+    label: 'Amp',
+    capMult: 0.85,
+    rateMult: 1.1,
+    delayMult: 0.92,
+    ampBonus: 0.35,
+    effect: '+35% weapon damage while shield is full.',
+  },
+  turtle: {
+    id: 'turtle',
+    label: 'Turtle',
+    capMult: 1.55,
+    rateMult: 0.9,
+    delayMult: 1.15,
+    effect: '+55% max shield capacity for safer AFK runs.',
+  },
+};
+
+const SHIELD_ARCHETYPE_ORDER = ['standard', 'nova', 'amp', 'turtle'];
+
+// Act 1 Zones (fixed-tier campaign per DDR-008)
+const ZONES = [
+  {
+    id: 'dustbowl',
+    name: 'Dustbowl Outskirts',
+    tier: 1,
+    levelRange: [1, 4],
+    levelLabel: 'Lv 1–4',
+    summary: 'Flesh-only scavengers. Calm opening zone.',
+    unlockText: 'Available immediately',
+    layersLabel: ['flesh'],
+    isBossZone: false,
+    dropChance: 0.56,
+    enemies: [
+      { id: 'skag_pup', name: 'Skag Pup', level: 1, shield: 0, armor: 0, flesh: 65, atk: 5, atkIntervalSec: 2.0, xp: 24, cash: 16, catalystChance: 0.14 },
+      { id: 'bandit_psycho', name: 'Bandit Psycho', level: 2, shield: 0, armor: 0, flesh: 98, atk: 8, atkIntervalSec: 2.1, xp: 36, cash: 24, catalystChance: 0.16 },
+      { id: 'dust_marauder', name: 'Dust Marauder', level: 4, shield: 0, armor: 0, flesh: 145, atk: 12, atkIntervalSec: 2.2, xp: 52, cash: 36, catalystChance: 0.18 },
+    ],
+  },
+  {
+    id: 'relay_yard',
+    name: 'Static Relay Yard',
+    tier: 2,
+    levelRange: [5, 9],
+    levelLabel: 'Lv 5–9',
+    summary: 'Shielded raiders. Unlocks Slot 2 & Auto-Scrapper.',
+    unlockReq: { prevZoneId: 'dustbowl', prevKills: 8, orCombatLevel: 3 },
+    unlockText: '8 Dustbowl kills or Combat Lv 3',
+    layersLabel: ['shield', 'flesh'],
+    isBossZone: false,
+    dropChance: 0.62,
+    enemies: [
+      { id: 'relay_skag', name: 'Volt Skag', level: 5, shield: 82, armor: 0, flesh: 125, atk: 11, atkIntervalSec: 2.0, xp: 68, cash: 48, catalystChance: 0.2 },
+      { id: 'shield_bandit', name: 'Arc Nomad', level: 7, shield: 125, armor: 0, flesh: 180, atk: 15, atkIntervalSec: 2.1, xp: 88, cash: 65, catalystChance: 0.22 },
+      { id: 'relay_warden', name: 'Relay Enforcer', level: 9, shield: 170, armor: 0, flesh: 235, atk: 19, atkIntervalSec: 2.0, xp: 114, cash: 86, catalystChance: 0.24 },
+    ],
+  },
+  {
+    id: 'foundry',
+    name: 'Ironclad Foundry',
+    tier: 3,
+    levelRange: [10, 14],
+    levelLabel: 'Lv 10–14',
+    summary: 'Armored mechs & elites. Unlocks Slot 3 & Auto-Swap.',
+    unlockReq: { prevZoneId: 'relay_yard', prevKills: 12, orCombatLevel: 6 },
+    unlockText: '12 Relay kills or Combat Lv 6',
+    layersLabel: ['shield', 'armor', 'flesh'],
+    isBossZone: false,
+    dropChance: 0.68,
+    enemies: [
+      { id: 'loader_bot', name: 'Scrap Loader', level: 10, shield: 0, armor: 245, flesh: 165, atk: 19, atkIntervalSec: 2.1, xp: 138, cash: 108, catalystChance: 0.26 },
+      { id: 'foundry_brute', name: 'Slag Brute', level: 12, shield: 110, armor: 320, flesh: 230, atk: 24, atkIntervalSec: 2.2, xp: 172, cash: 138, catalystChance: 0.28 },
+      { id: 'heavy_mech', name: 'Foundry Strider', level: 14, shield: 160, armor: 410, flesh: 280, atk: 29, atkIntervalSec: 2.0, xp: 215, cash: 176, catalystChance: 0.3 },
+    ],
+  },
+  {
+    id: 'kragg_boss',
+    name: 'Foreman Kragg',
+    tier: 4,
+    levelRange: [15, 15],
+    levelLabel: 'Lv 15 Boss',
+    summary: 'Dedicated boss arena. Drops Hellwalker, Harold, or Plasma Coil.',
+    unlockReq: { prevZoneId: 'foundry', prevKills: 12, orCombatLevel: 9 },
+    unlockText: '12 Foundry kills or Combat Lv 9',
+    layersLabel: ['shield', 'armor', 'flesh'],
+    isBossZone: true,
+    dropChance: 1.0,
+    bossDropCount: 2,
+    dedicatedPool: ['hellwalker', 'unkempt_harold', 'plasma_coil'],
+    dedicatedChance: 0.1,
+    enemies: [
+      { id: 'foreman_kragg', name: 'Foreman Kragg, Foundry Warden', level: 15, shield: 640, armor: 920, flesh: 820, atk: 38, atkIntervalSec: 1.9, xp: 620, cash: 520, catalystChance: 0.72, isBoss: true },
+    ],
+  },
+];
+
+const ZONE_BY_ID = Object.fromEntries(ZONES.map((z) => [z.id, z]));
+
+const MAYHEM_TIERS = [
+  { level: 0, label: 'M0 (Standard)', hpMult: 1.0, dmgMult: 1.0, xpMult: 1.0, cashMult: 1.0, lootBonus: 0, dedicatedBonus: 0, worldLegMult: 1.0 },
+  { level: 1, label: 'Mayhem 1', hpMult: 1.8, dmgMult: 1.35, xpMult: 1.6, cashMult: 1.7, lootBonus: 0.15, dedicatedBonus: 0.04, worldLegMult: 1.35 },
+  { level: 2, label: 'Mayhem 2', hpMult: 3.1, dmgMult: 1.75, xpMult: 2.4, cashMult: 2.6, lootBonus: 0.3, dedicatedBonus: 0.08, worldLegMult: 1.8 },
+  { level: 3, label: 'Mayhem 3', hpMult: 5.0, dmgMult: 2.25, xpMult: 3.5, cashMult: 4.0, lootBonus: 0.45, dedicatedBonus: 0.12, worldLegMult: 2.4 },
+];
+
+// Scavenging Nodes (DDR-004: sole source of raw Alloys)
+const SCAVENGING_NODES = [
+  {
+    id: 'rust_pile',
+    name: 'Wreckage Scrap Pile',
+    levelReq: 1,
+    intervalSec: 2.6,
+    xp: 22,
+    output: 'scrapAlloy',
+    outputLabel: 'Scrap Alloy',
+    outputQty: 2,
+    cashBonus: 6,
+  },
+  {
+    id: 'convoy_hull',
+    name: 'Armored Convoy Hull',
+    levelReq: 5,
+    intervalSec: 3.2,
+    xp: 48,
+    output: 'hardenedAlloy',
+    outputLabel: 'Hardened Alloy',
+    outputQty: 2,
+    cashBonus: 14,
+  },
+  {
+    id: 'vault_debris',
+    name: 'Pre-War Vault Relay',
+    levelReq: 10,
+    intervalSec: 3.8,
+    xp: 92,
+    output: 'eridianAlloy',
+    outputLabel: 'Eridian Alloy',
+    outputQty: 1,
+    cashBonus: 28,
+  },
+];
+
+const SCAVENGING_NODE_BY_ID = Object.fromEntries(SCAVENGING_NODES.map((n) => [n.id, n]));
+
+const MASTERY_POOL_CHECKPOINTS = [
+  { pct: 0.1, label: '10%', bonus: '+5% Scavenging XP' },
+  { pct: 0.25, label: '25%', bonus: '-8% Node Interval' },
+  { pct: 0.5, label: '50%', bonus: '+15% Double Alloy Chance' },
+  { pct: 0.95, label: '95%', bonus: '+25% Alloy Yield' },
+];
+
+// Gunsmithing Base Frame Forging recipes
+const FORGE_RECIPES = [
+  { id: 'forge_pistol', name: 'Forged Pistol Frame', type: 'pistol', levelReq: 1, xp: 40, alloy: 'scrapAlloy', qty: 6, parts: 3, guaranteedMinRarity: 'uncommon' },
+  { id: 'forge_smg', name: 'Forged SMG Frame', type: 'smg', levelReq: 3, xp: 68, alloy: 'scrapAlloy', qty: 10, parts: 5, guaranteedMinRarity: 'uncommon' },
+  { id: 'forge_shotgun', name: 'Forged Shotgun Frame', type: 'shotgun', levelReq: 6, xp: 105, alloy: 'hardenedAlloy', qty: 8, parts: 8, guaranteedMinRarity: 'rare' },
+  { id: 'forge_masterwork', name: 'Masterwork Frame', type: 'random', levelReq: 10, xp: 185, alloy: 'eridianAlloy', qty: 6, parts: 18, guaranteedMinRarity: 'epic' },
+];
+
+// Chem-Lab Rep Kit Permanent Upgrades (DDR-003: Cooldown + Charge, no overnight starvation)
+const REP_KIT_TIERS = [
+  { tier: 1, name: 'Field Patch Kit', healPct: 0.4, cooldownSec: 12.0, maxCharges: 2, bonusDr: 0, costBio: 0, costCash: 0, xp: 0 },
+  { tier: 2, name: 'Trauma Injector', healPct: 0.48, cooldownSec: 10.5, maxCharges: 2, bonusDr: 0.05, costBio: 4, costCash: 180, xp: 65 },
+  { tier: 3, name: 'Hyper-Med Rep Kit', healPct: 0.55, cooldownSec: 9.0, maxCharges: 3, bonusDr: 0.08, costBio: 10, costCash: 650, xp: 120 },
+  { tier: 4, name: 'Siren-Grade Stabilizer', healPct: 0.62, cooldownSec: 7.5, maxCharges: 3, bonusDr: 0.12, costBio: 22, costCash: 1800, xp: 200 },
+  { tier: 5, name: 'Vault Phoenix Rep Kit', healPct: 0.72, cooldownSec: 6.0, maxCharges: 4, bonusDr: 0.16, costBio: 42, costCash: 4200, xp: 340 },
+];
+
+// Optional Boss Stims (finite burst consumables, never required for normal AFK farming)
+const STIMS = [
+  {
+    id: 'adrenaline',
+    name: 'Overdrive Adrenaline',
+    effect: '+30% Fire Rate & +20% Crit Dmg for 60s',
+    durationSec: 60,
+    costBio: 3,
+    costCash: 120,
+    xp: 45,
+    rpmMult: 1.3,
+    critDmgAdd: 0.2,
+    drAdd: 0,
+  },
+  {
+    id: 'aegis',
+    name: 'Aegis Serum',
+    effect: '+25% Damage Reduction & +50% Shield Recharge for 60s',
+    durationSec: 60,
+    costBio: 4,
+    costCash: 160,
+    xp: 55,
+    rpmMult: 1.0,
+    critDmgAdd: 0,
+    drAdd: 0.25,
+    shieldRegenMult: 1.5,
+  },
+];
+
+const STIM_BY_ID = Object.fromEntries(STIMS.map((s) => [s.id, s]));
+
+const ACTION_SKILL = {
+  id: 'overclock_volley',
+  name: 'Overclock Volley',
+  cooldownSec: 25,
+  durationSec: 5,
+  rpmMult: 1.45,
+  dmgMult: 1.25,
+  description: '+45% Fire Rate & +25% Damage for 5s (25s CD).',
+};
+
+const FFYL_CONFIG = {
+  cooldownSec: 60,
+  durationSec: 6,
+  rpmMult: 1.5,
+  secondWindHpPct: 0.45,
+  secondWindShieldPct: 0.5,
+};
+
+const BIO_VAT_CONFIG = {
+  growSec: 30,
+  sporeOutputQty: 3,
+  ambientOutputQty: 1,
+  xpPerHarvest: 28,
+};
+
+const AUTO_SWAP_OPTIONS = [
+  { id: 'auto_layer', label: 'Auto-Match Active Layer' },
+  { id: 'custom', label: 'Custom Slot Per Layer' },
+  { id: 'manual', label: 'Locked to Active Slot' },
+];
+
+const MATERIAL_LABELS = {
+  scrapAlloy: 'Scrap Alloy',
+  hardenedAlloy: 'Hardened Alloy',
+  eridianAlloy: 'Eridian Alloy',
+  salvageLeads: 'Salvage Leads',
+  alienSpores: 'Alien Spores',
+  bioReagents: 'Bio-Reagents',
+  salvageParts: 'Salvage Parts',
+};
+
+function xpForLevel(level) {
+  if (level <= 1) return 0;
+  return Math.floor(80 * Math.pow(level - 1, 1.85) + 120 * (level - 1));
+}
+
+function levelFromXp(xp) {
+  const safeXp = Number.isFinite(xp) && xp > 0 ? xp : 0;
+  let lv = 1;
+  while (lv < MAX_SKILL_LEVEL && safeXp >= xpForLevel(lv + 1)) {
+    lv += 1;
+  }
+  return lv;
+}
+
+function getMasteryPoolPct(state) {
+  const maxPool = SCAVENGING_NODES.length * 100 * 100;
+  const val = Number.isFinite(state.skills.scavenging.masteryPool) ? state.skills.scavenging.masteryPool : 0;
+  return Math.max(0, Math.min(1, val / maxPool));
+}
+
+function getMasteryPoolBonus(state) {
+  const pct = getMasteryPoolPct(state);
+  return {
+    xpMult: pct >= 0.1 ? 1.05 : 1.0,
+    intervalMult: pct >= 0.25 ? 0.92 : 1.0,
+    doubleChance: pct >= 0.5 ? 0.15 : 0.0,
+    yieldMult: pct >= 0.95 ? 1.25 : 1.0,
+    pct,
+  };
+}
+
+
+// --- engine.js ---
+// Pure deterministic headless simulation engine for the Borderlands × Melvor Idle prototype.
+// Zero DOM dependencies. Shared by live browser ticks, offline catch-up, and Node tests.
+
+let _uidCounter = 1;
+
+function nextId(prefix) {
+  _uidCounter += 1;
+  return `${prefix}_${Date.now().toString(36)}_${_uidCounter.toString(36)}`;
+}
+
+function clamp(val, min, max) {
+  if (!Number.isFinite(val)) return min;
+  return Math.max(min, Math.min(max, val));
+}
+
+function safeNum(val, fallback = 0) {
+  return Number.isFinite(val) ? val : fallback;
+}
+
+function pick(arr, rng) {
+  return arr[Math.floor(clamp(rng(), 0, 0.999999) * arr.length)];
+}
+
+function pickWeighted(entries, rng) {
+  let total = 0;
+  for (const e of entries) total += Math.max(0, e.weight);
+  if (total <= 0) return entries[0].value;
+  let roll = rng() * total;
+  for (const e of entries) {
+    roll -= Math.max(0, e.weight);
+    if (roll <= 0) return e.value;
+  }
+  return entries[entries.length - 1].value;
+}
+
+function pushLog(state, text, type = 'info') {
+  if (!state.combatLog) state.combatLog = [];
+  state.combatLog.unshift({ text, type, t: Math.floor(state.totalPlaySec) });
+  if (state.combatLog.length > 36) state.combatLog.length = 36;
+}
+
+function getPlayerMaxHp(state) {
+  const combatLv = levelFromXp(state.skills.combat.xp);
+  return Math.round(120 + (combatLv - 1) * 18);
+}
+
+function getUnlockedWeaponSlots(state) {
+  let slots = 1;
+  if (state.unlocks.slot2) slots = 2;
+  if (state.unlocks.slot3) slots = 3;
+  if (state.unlocks.slot4) slots = 4;
+  return slots;
+}
+
+function getEquippedShieldStats(state) {
+  const s = state.equippedShield;
+  if (!s) return { capacity: 50, rechargeRate: 12, rechargeDelaySec: 2.5, archetype: 'standard', novaDmg: 0, ampBonus: 0 };
+  return {
+    capacity: safeNum(s.capacity, 50),
+    rechargeRate: safeNum(s.rechargeRate, 12),
+    rechargeDelaySec: safeNum(s.rechargeDelaySec, 2.5),
+    archetype: s.archetype || 'standard',
+    novaDmg: safeNum(s.novaDmg, 0),
+    ampBonus: safeNum(s.ampBonus, 0),
+  };
+}
+
+function getRepKitTier(state) {
+  const idx = clamp((state.chemLab.repKitTier || 1) - 1, 0, REP_KIT_TIERS.length - 1);
+  return REP_KIT_TIERS[idx];
+}
+
+function findPartDef(slot, partId) {
+  const list = WEAPON_PARTS[slot];
+  if (!list) return null;
+  return list.find((p) => p.id === partId) || list[0];
+}
+
+function recomputeWeaponStats(weapon) {
+  const mfr = MANUFACTURERS[weapon.manufacturer] || MANUFACTURERS.jakobs;
+  const wType = WEAPON_TYPES[weapon.type] || WEAPON_TYPES.pistol;
+  const rarity = RARITIES[weapon.rarity] || RARITIES.common;
+  const legSpec = weapon.legendaryId ? LEGENDARY_BY_ID[weapon.legendaryId] : null;
+  const level = Math.max(1, safeNum(weapon.level, 1));
+  const levelScale = Math.pow(1.135, level - 1);
+
+  let dmgMult = 1;
+  let rpmMult = 1;
+  let reloadMult = 1;
+  let magMult = 1;
+  let swapMult = 1;
+  let critAdd = 0;
+  let procAdd = 0;
+
+  for (const slot of PART_SLOT_ORDER) {
+    const partId = weapon.parts ? weapon.parts[slot] : null;
+    const p = partId ? findPartDef(slot, partId) : null;
+    if (!p) continue;
+    dmgMult *= p.dmgMult;
+    rpmMult *= p.rpmMult;
+    reloadMult *= p.reloadMult;
+    magMult *= p.magMult;
+    swapMult *= p.swapMult;
+    critAdd += p.critAdd;
+    procAdd += p.procAdd;
+  }
+
+  if (legSpec) {
+    dmgMult *= legSpec.dmgMult || 1;
+    rpmMult *= legSpec.rpmMult || 1;
+    reloadMult *= legSpec.reloadMult || 1;
+    critAdd += legSpec.critAdd || 0;
+  }
+
+  const replicaMult = weapon.isReplica ? 0.85 : 1.0;
+  const pellets = legSpec?.pelletsOverride || wType.pellets;
+  const rawPelletDmg = wType.baseDmg * levelScale * rarity.mult * mfr.dmgMult * dmgMult * replicaMult;
+  const damagePerPellet = Math.max(1, Math.round(rawPelletDmg * 10) / 10);
+  const fireRate = Math.max(0.5, Math.round(wType.rpm * mfr.rpmMult * rpmMult * 100) / 100);
+  const magSize = legSpec?.magOverride || Math.max(2, Math.round(wType.mag * mfr.magMult * magMult));
+  const reloadSec = Math.max(0.45, Math.round(wType.reloadSec * mfr.reloadMult * reloadMult * 100) / 100);
+  const swapSec = Math.max(0.15, Math.round(wType.swapSec * swapMult * 100) / 100);
+
+  const licensed = weapon.licensedPart ? LICENSED_PARTS[weapon.licensedPart] : null;
+  const critChance = clamp(wType.critBase + mfr.critBonus + critAdd + (licensed?.critAdd || 0), 0.05, 0.85);
+  const critMult = mfr.critMult;
+
+  const elDef = ELEMENTS[weapon.element] || ELEMENTS.kinetic;
+  const procChance = elDef.id === 'kinetic'
+    ? 0
+    : clamp(elDef.baseProcChance * mfr.procMult + procAdd + (licensed?.procAdd || 0), 0.05, 0.95);
+
+  const dotMult = mfr.dotMult + (licensed?.dotMultAdd || 0);
+  const maxDotStacks = (mfr.maxDotStacks || 1) + (licensed?.extraDotStack || 0);
+
+  weapon.pellets = pellets;
+  weapon.damage = damagePerPellet;
+  weapon.fireRate = fireRate;
+  weapon.magSize = magSize;
+  weapon.reloadSec = reloadSec;
+  weapon.swapSec = swapSec;
+  weapon.critChance = Math.round(critChance * 1000) / 1000;
+  weapon.critMult = critMult;
+  weapon.accuracy = wType.accuracy;
+  weapon.procChance = Math.round(procChance * 1000) / 1000;
+  weapon.dotMult = Math.round(dotMult * 100) / 100;
+  weapon.maxDotStacks = maxDotStacks;
+
+  // Derived gimmick params (also usable by Licensed Parts!)
+  weapon.ricochetPct = Math.max(mfr.ricochetPct || 0, licensed?.ricochetPct || 0);
+  weapon.stickyBaseRatio = legSpec?.stickyBaseRatio || Math.max(mfr.stickyBaseRatio || 0, licensed?.stickyBaseRatio || 0);
+  weapon.stickyBonusPerStack = Math.max(mfr.stickyBonusPerStack || 0, licensed?.stickyBonusPerStack || 0);
+  weapon.spinUpMaxBonus = legSpec?.spinUpMaxBonus || Math.max(mfr.spinUpMaxBonus || 0, licensed?.spinUpMaxBonus || 0);
+  weapon.layerBreakBurstMult = mfr.layerBreakBurstMult || 0;
+  weapon.dualElement = legSpec?.dualElement || null;
+  weapon.guaranteedCritDot = Boolean(legSpec?.guaranteedCritDot);
+  weapon.refundMagChance = legSpec?.refundMagChance || 0;
+  weapon.arcEveryN = legSpec?.arcEveryN || 0;
+  weapon.arcMult = legSpec?.arcMult || 0;
+  weapon.airburstArmorMult = legSpec?.airburstArmorMult || 1;
+  weapon.redText = legSpec?.redText || null;
+  weapon.effectSummary = legSpec?.effectSummary || null;
+
+  weapon.dps = computeWeaponEffectiveDps(weapon);
+  weapon.score = computeWeaponScore(weapon);
+  return weapon;
+}
+
+function computeWeaponEffectiveDps(weapon) {
+  if (!weapon) return 0;
+  const dmg = safeNum(weapon.damage, 1);
+  const pellets = Math.max(1, safeNum(weapon.pellets, 1));
+  const fr = Math.max(0.2, safeNum(weapon.fireRate, 1));
+  const mag = Math.max(1, safeNum(weapon.magSize, 1));
+  const reload = Math.max(0.25, safeNum(weapon.reloadSec, 1));
+  const critChance = clamp(weapon.critChance, 0, 0.9);
+  const critMult = Math.max(1, safeNum(weapon.critMult, 1.8));
+  const acc = clamp(weapon.accuracy || 0.9, 0.5, 1.0);
+
+  const effMag = weapon.refundMagChance ? mag / Math.max(0.2, 1 - weapon.refundMagChance) : mag;
+  const spinUpMult = weapon.spinUpMaxBonus ? 1 + weapon.spinUpMaxBonus * 0.45 : 1;
+  const fireWindow = effMag / (fr * spinUpMult);
+  const cycleSec = fireWindow + reload;
+
+  const avgCritFactor = 1 + critChance * (critMult - 1);
+  const shotDmg = dmg * pellets * acc * avgCritFactor;
+
+  let gimmickMult = 1.0;
+  if (weapon.ricochetPct > 0) gimmickMult += critChance * weapon.ricochetPct * 0.7;
+  if (weapon.stickyBaseRatio > 0) {
+    const avgStacks = Math.min(20, effMag * pellets * acc * 0.7);
+    gimmickMult += weapon.stickyBaseRatio * (1 + avgStacks * weapon.stickyBonusPerStack) * 0.45;
+  }
+  if (weapon.procChance > 0 && weapon.element !== 'kinetic') {
+    gimmickMult += weapon.procChance * (ELEMENTS[weapon.element]?.dotPct || 0.4) * (weapon.dotMult || 1) * 0.5;
+  }
+  if (weapon.arcEveryN > 0) gimmickMult += (weapon.arcMult || 1) / weapon.arcEveryN;
+  if (weapon.dualElement) gimmickMult *= 1.15;
+
+  return Math.round(((shotDmg * effMag * gimmickMult) / Math.max(0.25, cycleSec)) * 10) / 10;
+}
+
+function computeWeaponScore(weapon) {
+  if (!weapon) return 0;
+  const dps = computeWeaponEffectiveDps(weapon);
+  const tinkerBonus = (weapon.maxTinkers || 0) * 0.04;
+  const licensedBonus = weapon.licensedPart ? 0.08 : 0;
+  const legBonus = weapon.rarity === 'legendary' ? 0.1 : 0;
+  return Math.round(dps * (1 + tinkerBonus + licensedBonus + legBonus) * 10) / 10;
+}
+
+function generateWeapon(level, options = {}, rng = Math.random) {
+  const safeLevel = Math.max(1, Math.round(safeNum(level, 1)));
+  const legSpec = options.legendaryId ? LEGENDARY_BY_ID[options.legendaryId] : null;
+  const rarityId = legSpec ? 'legendary' : (options.rarity || 'common');
+  const rarity = RARITIES[rarityId] || RARITIES.common;
+
+  const mfrId = legSpec?.manufacturer || options.manufacturer || pick(MANUFACTURER_ORDER, rng);
+  const mfr = MANUFACTURERS[mfrId] || MANUFACTURERS.jakobs;
+
+  const typeId = legSpec?.type || options.type || pick(WEAPON_TYPE_ORDER, rng);
+  const wType = WEAPON_TYPES[typeId] || WEAPON_TYPES.pistol;
+
+  let element = legSpec?.element || options.element || null;
+  if (!element) {
+    if (mfr.forceElemental) {
+      element = pick(ELEMENTAL_ONLY, rng);
+    } else if (mfr.allowElemental && rng() < (mfr.elementalChance || 0.35)) {
+      element = pick(ELEMENTAL_ONLY, rng);
+    } else {
+      element = 'kinetic';
+    }
+  }
+
+  const parts = {};
+  for (const slot of PART_SLOT_ORDER) {
+    const pDef = pick(WEAPON_PARTS[slot], rng);
+    parts[slot] = pDef.id;
+  }
+
+  // Licensed Part roll (rare+, boosted by options.licensedBonus)
+  let licensedPart = null;
+  const licChance = rarity.licensedChance + safeNum(options.licensedBonus, 0);
+  if (!options.isReplica && licChance > 0 && rng() < licChance) {
+    const candidates = LICENSED_PART_ORDER.filter((id) => LICENSED_PARTS[id].manufacturer !== mfrId);
+    licensedPart = pick(candidates, rng);
+  }
+
+  const prefix = legSpec ? '' : `${pick(mfr.prefixes, rng)} `;
+  const name = legSpec ? legSpec.name : `${prefix}${pick(wType.names, rng)}`;
+  const isReplica = Boolean(options.isReplica);
+
+  const weapon = {
+    id: nextId('wpn'),
+    kind: 'weapon',
+    name,
+    level: safeLevel,
+    rarity: rarity.id,
+    manufacturer: mfr.id,
+    type: wType.id,
+    element,
+    parts,
+    licensedPart,
+    legendaryId: legSpec?.id || null,
+    isReplica,
+    maxTinkers: isReplica ? 0 : rarity.tinkerSlots,
+    tinkersUsed: 0,
+    tinkeredSlots: [],
+  };
+
+  return recomputeWeaponStats(weapon);
+}
+
+function generateShield(level, options = {}, rng = Math.random) {
+  const safeLevel = Math.max(1, Math.round(safeNum(level, 1)));
+  const rarityId = options.rarity || 'common';
+  const rarity = RARITIES[rarityId] || RARITIES.common;
+  const archetypeId = options.archetype || pick(SHIELD_ARCHETYPE_ORDER, rng);
+  const arch = SHIELD_ARCHETYPES[archetypeId] || SHIELD_ARCHETYPES.standard;
+  const levelScale = Math.pow(1.13, safeLevel - 1);
+
+  const capacity = Math.round(48 * levelScale * rarity.mult * arch.capMult);
+  const rechargeRate = Math.round(11 * levelScale * rarity.mult * arch.rateMult * 10) / 10;
+  const rechargeDelaySec = Math.max(1.2, Math.round(2.7 * arch.delayMult * (1 - (RARITY_ORDER.indexOf(rarity.id) * 0.04)) * 100) / 100);
+  const novaElement = arch.id === 'nova' ? pick(ELEMENTAL_ONLY, rng) : null;
+  const novaDmg = arch.id === 'nova' ? Math.round(28 * levelScale * rarity.mult) : 0;
+  const ampBonus = arch.id === 'amp' ? arch.ampBonus : 0;
+
+  return {
+    id: nextId('shd'),
+    kind: 'shield',
+    name: `${arch.label} Barrier Mk.${Math.max(1, Math.ceil(safeLevel / 3))}`,
+    level: safeLevel,
+    rarity: rarity.id,
+    archetype: arch.id,
+    capacity,
+    rechargeRate,
+    rechargeDelaySec,
+    novaElement,
+    novaDmg,
+    ampBonus,
+    effect: arch.effect,
+    score: Math.round(capacity * (1 + (ampBonus ? 0.45 : 0) + (novaDmg ? 0.25 : 0))),
+  };
+}
+
+function spawnEnemy(state, zoneIdOverride, mayhemOverride, rng = Math.random) {
+  const zone = ZONE_BY_ID[zoneIdOverride || state.combat.zoneId] || ZONES[0];
+  const mayhemLv = mayhemOverride !== undefined ? mayhemOverride : state.combat.mayhemLevel;
+  const mayhem = MAYHEM_TIERS[clamp(mayhemLv, 0, MAYHEM_TIERS.length - 1)] || MAYHEM_TIERS[0];
+  const template = pick(zone.enemies, rng);
+
+  const shieldMax = Math.round(template.shield * mayhem.hpMult);
+  const armorMax = Math.round(template.armor * mayhem.hpMult);
+  const fleshMax = Math.round(template.flesh * mayhem.hpMult);
+
+  return {
+    id: template.id,
+    name: template.name,
+    level: template.level,
+    isBoss: Boolean(template.isBoss),
+    zoneId: zone.id,
+    shieldMax,
+    shield: shieldMax,
+    armorMax,
+    armor: armorMax,
+    fleshMax,
+    flesh: fleshMax,
+    atk: Math.max(1, Math.round(template.atk * mayhem.dmgMult)),
+    atkIntervalSec: template.atkIntervalSec,
+    atkTimerSec: template.atkIntervalSec,
+    xp: Math.round(template.xp * mayhem.xpMult),
+    cash: Math.round(template.cash * mayhem.cashMult),
+    catalystChance: template.catalystChance,
+    dots: [],
+    stickyCount: 0,
+    stickyDmgPool: 0,
+    stickyElement: 'kinetic',
+    stickyBonusPerStack: 0.04,
+  };
+}
+
+function createInitialState() {
+  const starterWeapon = generateWeapon(1, { manufacturer: 'jakobs', type: 'pistol', rarity: 'uncommon', element: 'kinetic' }, () => 0.15);
+  starterWeapon.name = 'Frontier Sidearm';
+  const starterShield = generateShield(1, { archetype: 'standard', rarity: 'common' }, () => 0.2);
+
+  const state = {
+    version: SAVE_VERSION,
+    lastSavedAt: Date.now(),
+    totalPlaySec: 0,
+    focus: 'combat', // 'combat' | 'scavenging'
+    cash: 60,
+    salvageParts: 4,
+    materials: {
+      scrapAlloy: 0,
+      hardenedAlloy: 0,
+      eridianAlloy: 0,
+      salvageLeads: 0,
+      alienSpores: 0,
+      bioReagents: 0,
+    },
+    partChips: {}, // key: `${slot}:${partId}` => count
+    licensedChips: {}, // key: licensedPartId => count
+    stimsOwned: { adrenaline: 0, aegis: 0 },
+    activeStims: { adrenalineSec: 0, aegisSec: 0 },
+    skills: {
+      combat: { xp: 0 },
+      scavenging: {
+        xp: 0,
+        activeNodeId: 'rust_pile',
+        progressSec: 0,
+        mastery: { rust_pile: 0, convoy_hull: 0, vault_debris: 0 },
+        masteryPool: 0,
+      },
+      gunsmith: { xp: 0 },
+      chemlab: { xp: 0 },
+    },
+    manufacturerLoyalty: { jakobs: 0, maliwan: 0, torgue: 0, vladof: 0 },
+    chemLab: {
+      repKitTier: 1,
+      bioVats: [
+        { active: true, usingSpore: false, progressSec: 0 },
+        { active: false, usingSpore: false, progressSec: 0 },
+      ],
+      autoReplantSpores: true,
+    },
+    unlocks: {
+      slot2: false,
+      slot3: false,
+      slot4: false,
+      relayYard: false,
+      foundry: false,
+      kraggBoss: false,
+      gunsmith: false,
+      chemLab: false,
+      autoSwapRules: false,
+      mayhem: false,
+    },
+    zoneKills: { dustbowl: 0, relay_yard: 0, foundry: 0, kragg_boss: 0 },
+    loadout: [starterWeapon, null, null, null],
+    equippedShield: starterShield,
+    lostLoot: [],
+    scrapper: {
+      minKeepRarity: 'rare',
+      onlyKeepHigherDps: false,
+      alwaysKeepNewLegendary: true,
+      alwaysKeepLicensed: true,
+      autoScrapShieldsBelowScore: true,
+    },
+    codex: {}, // legendaryId => { discovered: true, count: N }
+    combat: {
+      zoneId: 'dustbowl',
+      mayhemLevel: 0,
+      activeSlot: 0,
+      autoSwapMode: 'auto_layer', // 'auto_layer' | 'custom' | 'manual'
+      layerSlots: { shield: 0, armor: 0, flesh: 0 },
+      magAmmo: starterWeapon.magSize,
+      fireCooldownSec: 0.15,
+      reloadRemainingSec: 0,
+      swapRemainingSec: 0,
+      shotsInMag: 0,
+      shotCounter: 0,
+      playerHp: 120,
+      playerShield: starterShield.capacity,
+      shieldDelayTimerSec: 0,
+      repKitCharges: 2,
+      repKitCooldownSec: 0,
+      repKitThreshold: 0.5,
+      actionSkillMode: 'auto', // 'auto' | 'manual'
+      actionSkillCooldownSec: 0,
+      actionSkillActiveSec: 0,
+      ffylActiveSec: 0,
+      ffylCooldownSec: 0,
+      enemy: null,
+      enemyRespawnSec: 0,
+      retreatedNotice: null,
+      recoilPulse: 0,
+      detonatePulse: 0,
+    },
+    telemetry: {
+      kills: 0,
+      directDmg: 0,
+      critDmg: 0,
+      dotDmg: 0,
+      stickyDmg: 0,
+      elapsedSec: 0,
+    },
+    stats: {
+      totalKills: 0,
+      totalScrapped: 0,
+      totalDrops: 0,
+      totalLegendariesFound: 0,
+      totalTinkers: 0,
+      secondWinds: 0,
+    },
+    combatLog: [],
+    lastOfflineSummary: null,
+  };
+
+  state.combat.enemy = spawnEnemy(state, 'dustbowl', 0, () => 0.1);
+  pushLog(state, 'Deployed to Dustbowl Outskirts. Auto-Scrapper online.', 'system');
+  return state;
+}
+
+function canAccessZone(state, zoneId) {
+  const zone = ZONE_BY_ID[zoneId];
+  if (!zone) return false;
+  if (!zone.unlockReq) return true;
+  const combatLv = levelFromXp(state.skills.combat.xp);
+  const prevKills = state.zoneKills[zone.unlockReq.prevZoneId] || 0;
+  return prevKills >= zone.unlockReq.prevKills || combatLv >= zone.unlockReq.orCombatLevel;
+}
+
+function evaluateUnlocks(state) {
+  const combatLv = levelFromXp(state.skills.combat.xp);
+  const newlyUnlocked = [];
+
+  if (!state.unlocks.relayYard && ((state.zoneKills.dustbowl || 0) >= 8 || combatLv >= 3)) {
+    state.unlocks.relayYard = true;
+    state.unlocks.slot2 = true;
+    state.unlocks.gunsmith = true;
+    newlyUnlocked.push('Static Relay Yard, Weapon Slot 2 & Gunsmithing unlocked!');
+  }
+
+  if (!state.unlocks.foundry && ((state.zoneKills.relay_yard || 0) >= 12 || combatLv >= 6)) {
+    state.unlocks.foundry = true;
+    state.unlocks.slot3 = true;
+    state.unlocks.autoSwapRules = true;
+    state.unlocks.chemLab = true;
+    if (state.chemLab.bioVats[1]) state.chemLab.bioVats[1].active = true;
+    newlyUnlocked.push('Ironclad Foundry, Weapon Slot 3, Auto-Swap Rules & Chem-Lab unlocked!');
+  }
+
+  if (!state.unlocks.kraggBoss && ((state.zoneKills.foundry || 0) >= 12 || combatLv >= 9)) {
+    state.unlocks.kraggBoss = true;
+    newlyUnlocked.push('Boss Arena unlocked: Foreman Kragg, Foundry Warden!');
+  }
+
+  if (!state.unlocks.mayhem && (state.zoneKills.kragg_boss || 0) >= 1) {
+    state.unlocks.mayhem = true;
+    state.unlocks.slot4 = true;
+    newlyUnlocked.push('Foreman Kragg defeated! Weapon Slot 4 & Mayhem 1–3 unlocked!');
+  }
+
+  for (const msg of newlyUnlocked) pushLog(state, msg, 'system');
+  return newlyUnlocked;
+}
+
+function getActiveLayer(enemy) {
+  if (!enemy) return 'flesh';
+  if (enemy.shield > 0) return 'shield';
+  if (enemy.armor > 0) return 'armor';
+  return 'flesh';
+}
+
+function findBestSlotForLayer(state, layer) {
+  const maxSlots = getUnlockedWeaponSlots(state);
+  const mode = state.combat.autoSwapMode || 'auto_layer';
+
+  if (mode === 'manual') {
+    const idx = clamp(state.combat.activeSlot, 0, maxSlots - 1);
+    return state.loadout[idx] ? idx : 0;
+  }
+
+  if (mode === 'custom') {
+    const desired = clamp(state.combat.layerSlots?.[layer] ?? 0, 0, maxSlots - 1);
+    if (state.loadout[desired]) return desired;
+  }
+
+  // auto_layer: pick equipped weapon with highest effective DPS × layer elemental multiplier
+  let bestSlot = 0;
+  let bestScore = -1;
+  for (let i = 0; i < maxSlots; i += 1) {
+    const w = state.loadout[i];
+    if (!w) continue;
+    const el1 = ELEMENTS[w.element] || ELEMENTS.kinetic;
+    let layerMult = el1.mult[layer] ?? 1.0;
+    if (w.dualElement && ELEMENTS[w.dualElement]) {
+      layerMult = Math.max(layerMult, ELEMENTS[w.dualElement].mult[layer] ?? 1.0);
+    }
+    if (layer === 'armor' && w.airburstArmorMult > 1) {
+      layerMult *= w.airburstArmorMult;
+    }
+    const eff = computeWeaponEffectiveDps(w) * layerMult;
+    if (eff > bestScore) {
+      bestScore = eff;
+      bestSlot = i;
+    }
+  }
+  return bestSlot;
+}
+
+function recordDamageTelemetry(state, bucket, amount) {
+  if (!state.telemetry || amount <= 0) return;
+  if (bucket === 'crit') state.telemetry.critDmg += amount;
+  else if (bucket === 'dot') state.telemetry.dotDmg += amount;
+  else if (bucket === 'sticky') state.telemetry.stickyDmg += amount;
+  else state.telemetry.directDmg += amount;
+}
+
+function applyDamageToEnemy(state, enemy, rawAmount, elementId, bucket = 'direct', isQuiet = false) {
+  if (!enemy || rawAmount <= 0) return 0;
+  const el = ELEMENTS[elementId] || ELEMENTS.kinetic;
+  let remainingRaw = rawAmount;
+  let totalDealt = 0;
+
+  for (const layer of LAYER_ORDER) {
+    if (remainingRaw <= 0) break;
+    const cur = enemy[layer] || 0;
+    if (cur <= 0) continue;
+
+    const mult = el.mult[layer] ?? 1.0;
+    const effective = remainingRaw * mult;
+
+    if (effective >= cur) {
+      enemy[layer] = 0;
+      totalDealt += cur;
+      remainingRaw -= cur / Math.max(0.1, mult);
+
+      // Maliwan layer break burst
+      const activeWeapon = state.loadout[state.combat.activeSlot];
+      if (activeWeapon && activeWeapon.layerBreakBurstMult > 0 && remainingRaw >= 0 && (layer === 'shield' || layer === 'armor')) {
+        const bonus = activeWeapon.damage * activeWeapon.layerBreakBurstMult;
+        if (!isQuiet) pushLog(state, `${activeWeapon.name} shattered ${layer.toUpperCase()} (+${Math.round(bonus)} burst)`, 'detonate');
+        totalDealt += applyDamageToEnemy(state, enemy, bonus, activeWeapon.element, 'dot', isQuiet);
+      }
+    } else {
+      enemy[layer] = cur - effective;
+      totalDealt += effective;
+      remainingRaw = 0;
+    }
+  }
+
+  recordDamageTelemetry(state, bucket, totalDealt);
+  return totalDealt;
+}
+
+function detonateStickies(state, enemy, isQuiet = false) {
+  if (!enemy || enemy.stickyCount <= 0 || enemy.stickyDmgPool <= 0) return 0;
+  const count = enemy.stickyCount;
+  const bonusMult = 1 + count * (enemy.stickyBonusPerStack || 0.04);
+  const dmg = enemy.stickyDmgPool * bonusMult;
+  const el = enemy.stickyElement || 'kinetic';
+
+  enemy.stickyCount = 0;
+  enemy.stickyDmgPool = 0;
+  state.combat.detonatePulse = 3;
+
+  const dealt = applyDamageToEnemy(state, enemy, dmg, el, 'sticky', isQuiet);
+  if (!isQuiet) pushLog(state, `Detonated x${count} Stickies for ${Math.round(dealt)} dmg!`, 'detonate');
+  return dealt;
+}
+
+function addDotStack(enemy, elementId, dmgPerSec, maxStacks) {
+  const el = ELEMENTS[elementId];
+  if (!el || el.dotDurationSec <= 0 || dmgPerSec <= 0) return;
+
+  const existing = enemy.dots.filter((d) => d.element === elementId);
+  if (existing.length < maxStacks) {
+    enemy.dots.push({
+      element: elementId,
+      dmgPerSec,
+      remainingSec: el.dotDurationSec,
+    });
+  } else {
+    // Refresh shortest remaining DoT stack, upgrading DPS if stronger
+    existing.sort((a, b) => a.remainingSec - b.remainingSec);
+    existing[0].remainingSec = el.dotDurationSec;
+    existing[0].dmgPerSec = Math.max(existing[0].dmgPerSec, dmgPerSec);
+  }
+}
+
+function evaluateAutoScrapper(state, item) {
+  const rules = state.scrapper || {};
+  const rarity = RARITIES[item.rarity] || RARITIES.common;
+  const minIdx = RARITY_ORDER.indexOf(rules.minKeepRarity || 'rare');
+  const itemIdx = RARITY_ORDER.indexOf(item.rarity);
+
+  // Guaranteed keep checks
+  if (item.kind === 'weapon' && item.legendaryId && rules.alwaysKeepNewLegendary && !state.codex[item.legendaryId]) {
+    return { action: 'keep', reason: 'New Legendary', cash: 0, parts: 0 };
+  }
+  if (item.kind === 'weapon' && item.licensedPart && rules.alwaysKeepLicensed && itemIdx >= RARITY_ORDER.indexOf('rare')) {
+    return { action: 'keep', reason: 'Licensed Part', cash: 0, parts: 0 };
+  }
+
+  let keep = itemIdx >= minIdx;
+
+  if (keep && item.kind === 'weapon' && rules.onlyKeepHigherDps && item.rarity !== 'legendary') {
+    const equippedDps = state.loadout
+      .filter(Boolean)
+      .map((w) => computeWeaponEffectiveDps(w));
+    const floor = equippedDps.length > 0 ? Math.min(...equippedDps) : 0;
+    if (computeWeaponEffectiveDps(item) <= floor) {
+      keep = false;
+    }
+  }
+
+  if (keep && item.kind === 'shield' && rules.autoScrapShieldsBelowScore) {
+    const eqScore = state.equippedShield ? state.equippedShield.score : 0;
+    if (item.score <= eqScore) keep = false;
+  }
+
+  if (!keep) {
+    const lvFactor = 1 + (Math.max(1, item.level) - 1) * 0.14;
+    return {
+      action: 'scrap',
+      reason: 'Filtered Junk',
+      cash: Math.round(rarity.scrapCash * lvFactor),
+      parts: Math.max(1, Math.round(rarity.scrapParts * (1 + (item.level - 1) * 0.06))),
+    };
+  }
+
+  return { action: 'keep', reason: `${rarity.label} Keep`, cash: 0, parts: 0 };
+}
+
+function addItemToLostLoot(state, item) {
+  if (!state.lostLoot) state.lostLoot = [];
+  if (state.lostLoot.length < LOST_LOOT_CAP) {
+    state.lostLoot.push(item);
+    return { added: true, evictedCash: 0, evictedParts: 0 };
+  }
+
+  // Never evict an uncollected Legendary if a lower-priority item exists
+  let evictIdx = -1;
+  let lowestPriority = Infinity;
+  for (let i = 0; i < state.lostLoot.length; i += 1) {
+    const cur = state.lostLoot[i];
+    const isProtectedLeg = cur.kind === 'weapon' && cur.legendaryId && !state.codex[cur.legendaryId];
+    const priority = RARITY_ORDER.indexOf(cur.rarity) * 10000 + (cur.score || cur.dps || 0) + (isProtectedLeg ? 1e8 : 0);
+    if (priority < lowestPriority) {
+      lowestPriority = priority;
+      evictIdx = i;
+    }
+  }
+
+  const newProtected = item.kind === 'weapon' && item.legendaryId && !state.codex[item.legendaryId];
+  const newPriority = RARITY_ORDER.indexOf(item.rarity) * 10000 + (item.score || item.dps || 0) + (newProtected ? 1e8 : 0);
+
+  if (evictIdx >= 0 && newPriority >= lowestPriority) {
+    const [evicted] = state.lostLoot.splice(evictIdx, 1);
+    const rar = RARITIES[evicted.rarity] || RARITIES.common;
+    const cash = Math.round(rar.scrapCash * (1 + (evicted.level - 1) * 0.14));
+    const parts = Math.max(1, Math.round(rar.scrapParts * (1 + (evicted.level - 1) * 0.06)));
+    state.cash += cash;
+    state.salvageParts += parts;
+    state.lostLoot.push(item);
+    return { added: true, evictedCash: cash, evictedParts: parts };
+  }
+
+  // Otherwise scrap incoming item inline
+  const rar = RARITIES[item.rarity] || RARITIES.common;
+  const cash = Math.round(rar.scrapCash * (1 + (item.level - 1) * 0.14));
+  const parts = Math.max(1, Math.round(rar.scrapParts * (1 + (item.level - 1) * 0.06)));
+  state.cash += cash;
+  state.salvageParts += parts;
+  return { added: false, evictedCash: cash, evictedParts: parts };
+}
+
+function rollRarity(lootBonus, isBoss, mayhem, rng) {
+  // World-drop Legendary rate tuned strictly scarce per DDR-007 (~1-2 per 8h AFK midgame)
+  const worldLegChance = (isBoss ? 0.025 : 0.00038) * (mayhem.worldLegMult || 1);
+  if (rng() < worldLegChance) return 'legendary';
+
+  const bonus = safeNum(lootBonus, 0);
+  const r = rng();
+  if (r < (isBoss ? 0.24 : 0.05) + bonus * 0.12) return 'epic';
+  if (r < (isBoss ? 0.65 : 0.24) + bonus * 0.25) return 'rare';
+  if (r < (isBoss ? 1.0 : 0.6) + bonus * 0.15) return 'uncommon';
+  return 'common';
+}
+
+function rollEnemyDrop(state, enemy, zone, mayhem, rng = Math.random) {
+  const items = [];
+  const dropCount = zone.isBossZone ? (zone.bossDropCount || 2) : (rng() < zone.dropChance ? 1 : 0);
+
+  for (let i = 0; i < dropCount; i += 1) {
+    // Dedicated boss Legendary roll first
+    if (zone.isBossZone && zone.dedicatedPool && zone.dedicatedPool.length > 0) {
+      const dedChance = (zone.dedicatedChance || 0.1) + (mayhem.dedicatedBonus || 0);
+      if (rng() < dedChance) {
+        const legId = pick(zone.dedicatedPool, rng);
+        items.push(generateWeapon(enemy.level, { legendaryId: legId, licensedBonus: mayhem.lootBonus * 0.35 }, rng));
+        continue;
+      }
+    }
+
+    // Small chance to drop a Shield instead of a weapon
+    if (rng() < 0.17) {
+      const rarity = rollRarity(mayhem.lootBonus, Boolean(zone.isBossZone), mayhem, rng);
+      items.push(generateShield(enemy.level, { rarity: rarity === 'legendary' ? 'epic' : rarity }, rng));
+      continue;
+    }
+
+    const rarity = rollRarity(mayhem.lootBonus, Boolean(zone.isBossZone), mayhem, rng);
+    if (rarity === 'legendary') {
+      const worldLegs = LEGENDARY_SPECS.filter((l) => l.source === 'world').map((l) => l.id);
+      items.push(generateWeapon(enemy.level, { legendaryId: pick(worldLegs, rng), licensedBonus: mayhem.lootBonus * 0.3 }, rng));
+    } else {
+      items.push(generateWeapon(enemy.level, { rarity, licensedBonus: mayhem.lootBonus * 0.3 }, rng));
+    }
+  }
+
+  return items;
+}
+
+function handleDroppedItem(state, item, summary = null, isQuiet = false) {
+  state.stats.totalDrops += 1;
+  if (item.kind === 'weapon' && item.legendaryId) {
+    const isNew = !state.codex[item.legendaryId];
+    if (isNew) {
+      state.codex[item.legendaryId] = { discovered: true, count: 1 };
+      state.stats.totalLegendariesFound += 1;
+      if (summary) summary.newLegendaries.push(item.name);
+      if (!isQuiet) pushLog(state, `★ NEW LEGENDARY: ${item.name}!`, 'legendary');
+    } else {
+      state.codex[item.legendaryId].count += 1;
+      state.stats.totalLegendariesFound += 1;
+      if (!isQuiet) pushLog(state, `★ Legendary drop: ${item.name}`, 'legendary');
+    }
+  }
+
+  const verdict = evaluateAutoScrapper(state, item);
+  if (verdict.action === 'scrap') {
+    state.cash += verdict.cash;
+    state.salvageParts += verdict.parts;
+    state.stats.totalScrapped += 1;
+    if (item.kind === 'weapon' && state.manufacturerLoyalty[item.manufacturer] !== undefined) {
+      state.manufacturerLoyalty[item.manufacturer] += 1;
+    }
+    if (summary) {
+      summary.scrappedCount += 1;
+      summary.cashGained += verdict.cash;
+      summary.salvagePartsGained += verdict.parts;
+    }
+  } else {
+    const res = addItemToLostLoot(state, item);
+    if (res.evictedCash || res.evictedParts) {
+      if (summary) {
+        summary.cashGained += res.evictedCash;
+        summary.salvagePartsGained += res.evictedParts;
+        summary.scrappedCount += 1;
+      }
+    }
+    if (res.added && summary) {
+      summary.keptItems.push({ id: item.id, name: item.name, rarity: item.rarity, level: item.level, kind: item.kind });
+    }
+    if (!isQuiet && item.rarity !== 'legendary') {
+      pushLog(state, `Loot kept → ${item.name} (${RARITIES[item.rarity]?.label})`, 'drop');
+    }
+  }
+}
+
+function handleEnemyKill(state, enemy, zone, mayhem, rng, isQuiet = false) {
+  state.skills.combat.xp += enemy.xp;
+  state.cash += enemy.cash;
+  state.telemetry.kills += 1;
+  state.stats.totalKills += 1;
+  state.zoneKills[zone.id] = (state.zoneKills[zone.id] || 0) + 1;
+
+  // Gathering Catalyst drops (DDR-004: Combat feeds Gathering via Catalysts, never raw alloys)
+  if (rng() < (enemy.catalystChance || 0.15)) {
+    if (rng() < 0.65) {
+      state.materials.salvageLeads += 1;
+      if (!isQuiet) pushLog(state, 'Catalyst drop: +1 Salvage Lead', 'system');
+    } else {
+      state.materials.alienSpores += 1;
+      if (!isQuiet) pushLog(state, 'Catalyst drop: +1 Alien Spore', 'system');
+    }
+  }
+
+  // Second Wind recovery if killing during FFYL
+  if (state.combat.ffylActiveSec > 0) {
+    const maxHp = getPlayerMaxHp(state);
+    const shd = getEquippedShieldStats(state);
+    state.combat.ffylActiveSec = 0;
+    state.combat.playerHp = Math.max(state.combat.playerHp, Math.round(maxHp * FFYL_CONFIG.secondWindHpPct));
+    state.combat.playerShield = Math.max(state.combat.playerShield, Math.round(shd.capacity * FFYL_CONFIG.secondWindShieldPct));
+    state.stats.secondWinds += 1;
+    if (!isQuiet) pushLog(state, 'SECOND WIND! Back in the fight!', 'ffyl');
+  }
+
+  // Roll weapon & shield loot through Auto-Scrapper
+  const drops = rollEnemyDrop(state, enemy, zone, mayhem, rng);
+  for (const d of drops) handleDroppedItem(state, d, null, isQuiet);
+
+  evaluateUnlocks(state);
+  state.combat.enemy = null;
+  state.combat.enemyRespawnSec = zone.isBossZone ? 1.2 : 0.6;
+}
+
+function tickBioVats(state, dtSec) {
+  for (const vat of state.chemLab.bioVats) {
+    if (!vat.active) continue;
+    vat.progressSec += dtSec;
+    while (vat.progressSec >= BIO_VAT_CONFIG.growSec) {
+      vat.progressSec -= BIO_VAT_CONFIG.growSec;
+      const gain = vat.usingSpore ? BIO_VAT_CONFIG.sporeOutputQty : BIO_VAT_CONFIG.ambientOutputQty;
+      state.materials.bioReagents += gain;
+      state.skills.chemlab.xp += BIO_VAT_CONFIG.xpPerHarvest;
+      vat.usingSpore = false;
+      if (state.chemLab.autoReplantSpores && state.materials.alienSpores > 0) {
+        state.materials.alienSpores -= 1;
+        vat.usingSpore = true;
+      }
+    }
+  }
+}
+
+function tickScavenging(state, dtSec, rng) {
+  const scav = state.skills.scavenging;
+  const node = SCAVENGING_NODE_BY_ID[scav.activeNodeId] || SCAVENGING_NODES[0];
+  const poolBonus = getMasteryPoolBonus(state);
+  const nodeMastery = levelFromXp(scav.mastery[node.id] || 0);
+  const hasLead = state.materials.salvageLeads > 0;
+  const interval = Math.max(
+    0.8,
+    node.intervalSec * poolBonus.intervalMult * (1 - Math.min(0.25, (nodeMastery - 1) * 0.008)) * (hasLead ? 0.5 : 1.0)
+  );
+
+  scav.progressSec += dtSec;
+  let cycles = 0;
+  while (scav.progressSec >= interval && cycles < 50000) {
+    scav.progressSec -= interval;
+    cycles += 1;
+    const leadActive = state.materials.salvageLeads > 0;
+    if (leadActive) state.materials.salvageLeads -= 1;
+
+    const leadYieldMult = leadActive ? 2 : 1;
+    const doubleRoll = rng() < poolBonus.doubleChance ? 2 : 1;
+    const qty = Math.max(1, Math.round(node.outputQty * leadYieldMult * doubleRoll * poolBonus.yieldMult));
+    const xp = Math.round(node.xp * poolBonus.xpMult * (leadActive ? 1.5 : 1));
+
+    state.materials[node.output] = (state.materials[node.output] || 0) + qty;
+    state.cash += node.cashBonus * leadYieldMult;
+    scav.xp += xp;
+    scav.mastery[node.id] = (scav.mastery[node.id] || 0) + xp;
+    scav.masteryPool = Math.min(SCAVENGING_NODES.length * 100 * 100, (scav.masteryPool || 0) + Math.round(xp * 0.35));
+  }
+  return cycles;
+}
+
+function tickCombat(state, dtSec, rng, isQuiet = false) {
+  const c = state.combat;
+  const zone = ZONE_BY_ID[c.zoneId] || ZONES[0];
+  const mayhem = MAYHEM_TIERS[clamp(c.mayhemLevel, 0, MAYHEM_TIERS.length - 1)] || MAYHEM_TIERS[0];
+  const maxHp = getPlayerMaxHp(state);
+  const shdStats = getEquippedShieldStats(state);
+  const repTier = getRepKitTier(state);
+
+  // Decay visual pulses
+  if (c.recoilPulse > 0) c.recoilPulse = Math.max(0, c.recoilPulse - 1);
+  if (c.detonatePulse > 0) c.detonatePulse = Math.max(0, c.detonatePulse - 1);
+
+  // Cooldowns & buffs
+  if (c.actionSkillCooldownSec > 0) c.actionSkillCooldownSec = Math.max(0, c.actionSkillCooldownSec - dtSec);
+  if (c.actionSkillActiveSec > 0) c.actionSkillActiveSec = Math.max(0, c.actionSkillActiveSec - dtSec);
+  if (c.ffylCooldownSec > 0) c.ffylCooldownSec = Math.max(0, c.ffylCooldownSec - dtSec);
+
+  if (c.actionSkillMode === 'auto' && c.actionSkillCooldownSec <= 0 && c.enemy) {
+    c.actionSkillActiveSec = ACTION_SKILL.durationSec;
+    c.actionSkillCooldownSec = ACTION_SKILL.cooldownSec;
+    if (!isQuiet) pushLog(state, `${ACTION_SKILL.name} engaged!`, 'system');
+  }
+
+  // Rep Kit recharge & auto-trigger
+  if (c.repKitCharges < repTier.maxCharges) {
+    c.repKitCooldownSec -= dtSec;
+    if (c.repKitCooldownSec <= 0) {
+      c.repKitCharges += 1;
+      c.repKitCooldownSec = c.repKitCharges < repTier.maxCharges ? repTier.cooldownSec : 0;
+    }
+  }
+  if (c.ffylActiveSec <= 0 && c.repKitCharges > 0 && c.playerHp < maxHp * clamp(c.repKitThreshold || 0.5, 0.2, 0.9)) {
+    const heal = Math.round(maxHp * repTier.healPct);
+    c.playerHp = Math.min(maxHp, c.playerHp + heal);
+    c.repKitCharges -= 1;
+    if (c.repKitCooldownSec <= 0) c.repKitCooldownSec = repTier.cooldownSec;
+    if (!isQuiet) pushLog(state, `Rep Kit healed +${heal} HP`, 'system');
+  }
+
+  // Shield recharge
+  if (c.shieldDelayTimerSec > 0) {
+    c.shieldDelayTimerSec = Math.max(0, c.shieldDelayTimerSec - dtSec);
+  } else if (c.playerShield < shdStats.capacity) {
+    const regenMult = state.activeStims.aegisSec > 0 ? (STIM_BY_ID.aegis.shieldRegenMult || 1.5) : 1;
+    c.playerShield = Math.min(shdStats.capacity, c.playerShield + shdStats.rechargeRate * regenMult * dtSec);
+  }
+
+  // Spawn next enemy if waiting
+  if (!c.enemy) {
+    c.enemyRespawnSec -= dtSec;
+    if (c.enemyRespawnSec <= 0) {
+      c.enemy = spawnEnemy(state, zone.id, mayhem.level, rng);
+      c.shotsInMag = 0;
+    }
+    return;
+  }
+
+  const enemy = c.enemy;
+  state.telemetry.elapsedSec += dtSec;
+
+  // Smart Auto-Swap check
+  const activeLayer = getActiveLayer(enemy);
+  const desiredSlot = findBestSlotForLayer(state, activeLayer);
+  if (desiredSlot !== c.activeSlot && state.loadout[desiredSlot]) {
+    // Detonate stickies before swapping off a Torgue weapon!
+    if (enemy.stickyCount > 0) detonateStickies(state, enemy, isQuiet);
+    c.activeSlot = desiredSlot;
+    const nextWpn = state.loadout[desiredSlot];
+    c.magAmmo = nextWpn.magSize;
+    c.reloadRemainingSec = 0;
+    c.shotsInMag = 0;
+    c.swapRemainingSec = nextWpn.swapSec;
+    if (!isQuiet) pushLog(state, `Swapped → Slot ${desiredSlot + 1}: ${nextWpn.name} (${activeLayer})`, 'system');
+  }
+
+  const weapon = state.loadout[c.activeSlot] || state.loadout.find(Boolean);
+  if (!weapon) return;
+
+  // Enemy DoT ticks
+  if (enemy.dots.length > 0) {
+    for (let i = enemy.dots.length - 1; i >= 0; i -= 1) {
+      const d = enemy.dots[i];
+      d.remainingSec -= dtSec;
+      applyDamageToEnemy(state, enemy, d.dmgPerSec * dtSec, d.element, 'dot', isQuiet);
+      if (d.remainingSec <= 0) enemy.dots.splice(i, 1);
+    }
+    if (enemy.shield <= 0 && enemy.armor <= 0 && enemy.flesh <= 0) {
+      handleEnemyKill(state, enemy, zone, mayhem, rng, isQuiet);
+      return;
+    }
+  }
+
+  // Player FFYL bleedout countdown
+  if (c.ffylActiveSec > 0) {
+    c.ffylActiveSec -= dtSec;
+    if (c.ffylActiveSec <= 0) {
+      // Safe retreat (no item loss overnight per DDR-008)
+      c.ffylActiveSec = 0;
+      c.playerHp = maxHp;
+      c.playerShield = shdStats.capacity;
+      c.enemy = null;
+      c.enemyRespawnSec = 1.5;
+      c.retreatedNotice = `FFYL expired vs ${enemy.name} — safely retreated.`;
+      if (!isQuiet) pushLog(state, c.retreatedNotice, 'ffyl');
+      return;
+    }
+  }
+
+  // Swap / Reload / Fire cadence
+  if (c.swapRemainingSec > 0) {
+    c.swapRemainingSec = Math.max(0, c.swapRemainingSec - dtSec);
+  } else if (c.reloadRemainingSec > 0) {
+    c.reloadRemainingSec -= dtSec;
+    if (c.reloadRemainingSec <= 0) {
+      c.reloadRemainingSec = 0;
+      c.magAmmo = weapon.magSize;
+      c.shotsInMag = 0;
+      if (enemy.stickyCount > 0) {
+        detonateStickies(state, enemy, isQuiet);
+        if (enemy.shield <= 0 && enemy.armor <= 0 && enemy.flesh <= 0) {
+          handleEnemyKill(state, enemy, zone, mayhem, rng, isQuiet);
+          return;
+        }
+      }
+    }
+  } else {
+    c.fireCooldownSec -= dtSec;
+    if (c.fireCooldownSec <= 0) {
+      const combatLv = levelFromXp(state.skills.combat.xp);
+      const lvDmgMult = 1 + (combatLv - 1) * 0.025;
+      const stimRpm = state.activeStims.adrenalineSec > 0 ? STIM_BY_ID.adrenaline.rpmMult : 1;
+      const stimCrit = state.activeStims.adrenalineSec > 0 ? STIM_BY_ID.adrenaline.critDmgAdd : 0;
+      const skillRpm = c.actionSkillActiveSec > 0 ? ACTION_SKILL.rpmMult : 1;
+      const skillDmg = c.actionSkillActiveSec > 0 ? ACTION_SKILL.dmgMult : 1;
+      const ffylRpm = c.ffylActiveSec > 0 ? FFYL_CONFIG.rpmMult : 1;
+      const ampMult = shdStats.archetype === 'amp' && c.playerShield >= shdStats.capacity * 0.99 ? (1 + shdStats.ampBonus) : 1;
+
+      // Vladof Spin-Up Barrage ramp across the magazine
+      const magRatio = clamp(c.shotsInMag / Math.max(1, weapon.magSize), 0, 1);
+      const spinUpMult = weapon.spinUpMaxBonus > 0 ? 1 + weapon.spinUpMaxBonus * magRatio : 1;
+
+      const effectiveRpm = Math.max(0.4, weapon.fireRate * spinUpMult * stimRpm * skillRpm * ffylRpm);
+      c.fireCooldownSec = 1 / effectiveRpm;
+      c.shotsInMag += 1;
+      c.shotCounter += 1;
+      c.recoilPulse = 2;
+
+      // Resolve pellets
+      const pellets = Math.max(1, weapon.pellets || 1);
+      let anyCrit = false;
+      for (let p = 0; p < pellets; p += 1) {
+        if (rng() > (weapon.accuracy || 0.9)) continue;
+        const isCrit = rng() < weapon.critChance;
+        if (isCrit) anyCrit = true;
+
+        const baseHit = weapon.damage * lvDmgMult * skillDmg * ampMult * (isCrit ? (weapon.critMult + stimCrit) : 1);
+        const elementToUse = weapon.dualElement && (p % 2 === 1 || c.shotCounter % 2 === 1) ? weapon.dualElement : weapon.element;
+
+        if (weapon.stickyBaseRatio > 0) {
+          // Torgue: direct impact + sticky gyrojet planted for reload detonation
+          applyDamageToEnemy(state, enemy, baseHit * 0.52, elementToUse, isCrit ? 'crit' : 'direct', isQuiet);
+          enemy.stickyCount += 1;
+          enemy.stickyDmgPool += baseHit * weapon.stickyBaseRatio;
+          enemy.stickyElement = elementToUse;
+          enemy.stickyBonusPerStack = weapon.stickyBonusPerStack || 0.04;
+        } else {
+          applyDamageToEnemy(state, enemy, baseHit, elementToUse, isCrit ? 'crit' : 'direct', isQuiet);
+        }
+
+        // Jakobs Crit Ricochet (or Licensed Jakobs part)
+        if (isCrit && weapon.ricochetPct > 0) {
+          applyDamageToEnemy(state, enemy, baseHit * weapon.ricochetPct, elementToUse, 'crit', isQuiet);
+        }
+
+        // Elemental DoT proc (Maliwan stacks up to 3x!)
+        const procEl = elementToUse;
+        const elDef = ELEMENTS[procEl];
+        const forceBurn = isCrit && weapon.guaranteedCritDot;
+        if (elDef && elDef.dotPct > 0 && (forceBurn || rng() < weapon.procChance)) {
+          const dotDps = weapon.damage * lvDmgMult * elDef.dotPct * (weapon.dotMult || 1);
+          addDotStack(enemy, procEl, dotDps, weapon.maxDotStacks || 1);
+        }
+      }
+
+      // Storm Front Legendary arc every 3rd shot
+      if (weapon.arcEveryN > 0 && c.shotCounter % weapon.arcEveryN === 0) {
+        const arcDmg = weapon.damage * pellets * lvDmgMult * (weapon.arcMult || 1.2);
+        applyDamageToEnemy(state, enemy, arcDmg, 'shock', 'dot', isQuiet);
+        if (!isQuiet) pushLog(state, `${weapon.name} Shock Arc! (+${Math.round(arcDmg)})`, 'crit');
+      }
+
+      if (anyCrit && weapon.ricochetPct > 0 && !isQuiet && c.shotCounter % 3 === 0) {
+        pushLog(state, `${weapon.name} Crit Ricochet!`, 'crit');
+      }
+
+      // The Butcher magazine refund chance (55%)
+      const refunded = weapon.refundMagChance > 0 && rng() < weapon.refundMagChance;
+      if (!refunded) c.magAmmo = Math.max(0, c.magAmmo - 1);
+
+      if (enemy.shield <= 0 && enemy.armor <= 0 && enemy.flesh <= 0) {
+        if (enemy.stickyCount > 0) detonateStickies(state, enemy, isQuiet);
+        handleEnemyKill(state, enemy, zone, mayhem, rng, isQuiet);
+        return;
+      }
+
+      if (c.magAmmo <= 0) {
+        c.reloadRemainingSec = weapon.reloadSec;
+      }
+    }
+  }
+
+  // Enemy attack cadence
+  enemy.atkTimerSec -= dtSec;
+  if (enemy.atkTimerSec <= 0) {
+    enemy.atkTimerSec = enemy.atkIntervalSec;
+    const stimDr = state.activeStims.aegisSec > 0 ? (STIM_BY_ID.aegis.drAdd || 0.25) : 0;
+    const totalDr = clamp((repTier.bonusDr || 0) + stimDr, 0, 0.65);
+    const incoming = Math.max(1, Math.round(enemy.atk * (1 - totalDr)));
+    c.shieldDelayTimerSec = shdStats.rechargeDelaySec;
+
+    if (c.playerShield > 0) {
+      const prevShield = c.playerShield;
+      const absorbed = Math.min(c.playerShield, incoming);
+      c.playerShield -= absorbed;
+      const bleed = incoming - absorbed;
+      if (bleed > 0) c.playerHp = Math.max(0, c.playerHp - bleed);
+
+      // Nova Shield blast on break!
+      if (prevShield > 0 && c.playerShield <= 0 && shdStats.archetype === 'nova' && shdStats.novaDmg > 0) {
+        const el = state.equippedShield?.novaElement || 'shock';
+        const dealt = applyDamageToEnemy(state, enemy, shdStats.novaDmg, el, 'sticky', isQuiet);
+        if (!isQuiet) pushLog(state, `NOVA BLAST triggered! (${Math.round(dealt)} ${el})`, 'detonate');
+        if (enemy.shield <= 0 && enemy.armor <= 0 && enemy.flesh <= 0) {
+          handleEnemyKill(state, enemy, zone, mayhem, rng, isQuiet);
+          return;
+        }
+      }
+    } else {
+      c.playerHp = Math.max(0, c.playerHp - incoming);
+    }
+
+    if (c.playerHp <= 0 && c.ffylActiveSec <= 0) {
+      if (c.ffylCooldownSec <= 0) {
+        c.ffylActiveSec = FFYL_CONFIG.durationSec;
+        c.ffylCooldownSec = FFYL_CONFIG.cooldownSec;
+        if (!isQuiet) pushLog(state, 'FIGHT FOR YOUR LIFE! +50% Fire Rate (6s)!', 'ffyl');
+      } else {
+        // FFYL on cooldown -> safe retreat
+        c.playerHp = maxHp;
+        c.playerShield = shdStats.capacity;
+        c.enemy = null;
+        c.enemyRespawnSec = 1.5;
+        c.retreatedNotice = `Overwhelmed by ${enemy.name} while FFYL on cooldown — safely retreated.`;
+        if (!isQuiet) pushLog(state, c.retreatedNotice, 'ffyl');
+      }
+    }
+  }
+}
+
+function stepTick(state, dtMs = TICK_MS, rng = Math.random, isQuiet = false) {
+  const dtSec = clamp(dtMs / 1000, 0.001, 2.0);
+  state.totalPlaySec += dtSec;
+
+  if (state.activeStims.adrenalineSec > 0) state.activeStims.adrenalineSec = Math.max(0, state.activeStims.adrenalineSec - dtSec);
+  if (state.activeStims.aegisSec > 0) state.activeStims.aegisSec = Math.max(0, state.activeStims.aegisSec - dtSec);
+
+  // Passive Bio-Vats always tick alongside Combat or Scavenging!
+  tickBioVats(state, dtSec);
+
+  if (state.focus === 'scavenging') {
+    tickScavenging(state, dtSec, rng);
+  } else {
+    tickCombat(state, dtSec, rng, isQuiet);
+  }
+}
+
+function computeCanIIdle(state, zoneIdOverride, mayhemOverride) {
+  const zone = ZONE_BY_ID[zoneIdOverride || state.combat.zoneId] || ZONES[0];
+  const mayhemLv = mayhemOverride !== undefined ? mayhemOverride : state.combat.mayhemLevel;
+  const mayhem = MAYHEM_TIERS[clamp(mayhemLv, 0, MAYHEM_TIERS.length - 1)] || MAYHEM_TIERS[0];
+  const maxHp = getPlayerMaxHp(state);
+  const shdStats = getEquippedShieldStats(state);
+  const repTier = getRepKitTier(state);
+  const combatLv = levelFromXp(state.skills.combat.xp);
+  const lvDmgMult = 1 + (combatLv - 1) * 0.025;
+  const stimDr = state.activeStims.aegisSec > 0 ? (STIM_BY_ID.aegis.drAdd || 0.25) : 0;
+  const totalDr = clamp((repTier.bonusDr || 0) + stimDr, 0, 0.65);
+
+  let avgEnemyHp = 0;
+  let avgXp = 0;
+  let avgCash = 0;
+  let maxEnemyDps = 0;
+  let avgTtk = 0;
+
+  for (const e of zone.enemies) {
+    const shd = e.shield * mayhem.hpMult;
+    const arm = e.armor * mayhem.hpMult;
+    const fls = e.flesh * mayhem.hpMult;
+    avgEnemyHp += shd + arm + fls;
+    avgXp += e.xp * mayhem.xpMult;
+    avgCash += e.cash * mayhem.cashMult;
+    const eDps = (e.atk * mayhem.dmgMult * (1 - totalDr)) / Math.max(0.5, e.atkIntervalSec);
+    maxEnemyDps = Math.max(maxEnemyDps, eDps);
+
+    // Estimate TTK with current best weapon per layer
+    let ttk = 0;
+    for (const [layer, amount] of [['shield', shd], ['armor', arm], ['flesh', fls]]) {
+      if (amount <= 0) continue;
+      const slot = findBestSlotForLayer(state, layer);
+      const w = state.loadout[slot] || state.loadout.find(Boolean);
+      const baseDps = w ? computeWeaponEffectiveDps(w) * lvDmgMult : 5;
+      const elMult = w ? (ELEMENTS[w.element]?.mult[layer] ?? 1.0) : 1;
+      const dualMult = w?.dualElement ? (ELEMENTS[w.dualElement]?.mult[layer] ?? 1.0) : 0;
+      ttk += amount / Math.max(1, baseDps * Math.max(elMult, dualMult));
+    }
+    avgTtk += ttk;
+  }
+
+  const n = Math.max(1, zone.enemies.length);
+  avgEnemyHp /= n;
+  avgXp /= n;
+  avgCash /= n;
+  avgTtk /= n;
+
+  const respawn = zone.isBossZone ? 1.2 : 0.6;
+  const estCycleSec = Math.max(0.9, avgTtk + respawn);
+  const estKillsPerHr = Math.round(3600 / estCycleSec);
+  const estXpPerHr = Math.round(estKillsPerHr * avgXp);
+  const estCashPerHr = Math.round(estKillsPerHr * avgCash);
+
+  const repHealPerSec = (maxHp * repTier.healPct) / Math.max(1, repTier.cooldownSec);
+  const sustainPerSec = repHealPerSec + shdStats.rechargeRate * 0.35;
+  const maxSingleHit = Math.max(...zone.enemies.map((e) => e.atk * mayhem.dmgMult * (1 - totalDr)));
+  const ehpPool = maxHp + shdStats.capacity;
+  const expectedFightDmg = maxEnemyDps * avgTtk;
+
+  let status = 'SAFE';
+  let reason = 'Rep Kit & shield outpace incoming damage.';
+
+  if (maxSingleHit >= ehpPool * 0.9 || (maxEnemyDps > sustainPerSec * 2.1 && expectedFightDmg > ehpPool * 1.15)) {
+    status = 'UNSAFE';
+    reason = 'Enemy hits exceed safe shield + Rep Kit buffer.';
+  } else if (maxEnemyDps > sustainPerSec * 1.15 && expectedFightDmg > ehpPool * 0.62) {
+    status = 'RISKY';
+    reason = 'Relies on FFYL / burst damage to survive sustained runs.';
+  }
+
+  return {
+    status,
+    reason,
+    estKillsPerHr,
+    estXpPerHr,
+    estCashPerHr,
+    enemyDps: Math.round(maxEnemyDps * 10) / 10,
+    sustainPerSec: Math.round(sustainPerSec * 10) / 10,
+    avgTtkSec: Math.round(avgTtk * 10) / 10,
+    avgEnemyHp: Math.round(avgEnemyHp),
+  };
+}
+
+function simulateOffline(state, seconds, rng = Math.random) {
+  const elapsedSec = clamp(Math.floor(safeNum(seconds, 0)), 0, 24 * 3600);
+  if (elapsedSec <= 0) return null;
+
+  const startCash = state.cash;
+  const startParts = state.salvageParts;
+  const startXp = state.focus === 'scavenging' ? state.skills.scavenging.xp : state.skills.combat.xp;
+  const startMats = { ...state.materials };
+  const startKills = state.stats.totalKills;
+
+  const summary = {
+    focus: state.focus,
+    elapsedSec,
+    kills: 0,
+    xpGained: 0,
+    cashGained: 0,
+    salvagePartsGained: 0,
+    scrappedCount: 0,
+    keptItems: [],
+    newLegendaries: [],
+    catalystsGained: { salvageLeads: 0, alienSpores: 0 },
+    materialsGained: {},
+    retreatedEarly: false,
+    retreatedReason: null,
+  };
+
+  if (state.focus === 'scavenging') {
+    state.totalPlaySec += elapsedSec;
+    tickBioVats(state, elapsedSec);
+    tickScavenging(state, elapsedSec, rng);
+    summary.xpGained = state.skills.scavenging.xp - startXp;
+    summary.cashGained = state.cash - startCash;
+    for (const k of Object.keys(state.materials)) {
+      const diff = (state.materials[k] || 0) - (startMats[k] || 0);
+      if (diff > 0) summary.materialsGained[k] = diff;
+    }
+    state.lastOfflineSummary = summary;
+    return summary;
+  }
+
+  // Combat hybrid offline sim: calibrate on exact 100ms ticks (up to 120s / 12 kills), then fast-roll every kill's loot inline.
+  const zone = ZONE_BY_ID[state.combat.zoneId] || ZONES[0];
+  const mayhem = MAYHEM_TIERS[clamp(state.combat.mayhemLevel, 0, MAYHEM_TIERS.length - 1)] || MAYHEM_TIERS[0];
+
+  const calibState = JSON.parse(JSON.stringify(state));
+  calibState.combat.retreatedNotice = null;
+  const calibTargetSec = Math.min(elapsedSec, 120);
+  let calibSec = 0;
+  while (calibSec < calibTargetSec && (calibState.stats.totalKills - startKills) < 12) {
+    stepTick(calibState, TICK_MS, rng, true);
+    calibSec += TICK_MS / 1000;
+    if (calibState.combat.retreatedNotice) {
+      // Honesty rule: if build actually wipes in calibration, stop at that exact moment.
+      state.cash = calibState.cash;
+      state.salvageParts = calibState.salvageParts;
+      state.skills.combat.xp = calibState.skills.combat.xp;
+      state.stats.totalKills = calibState.stats.totalKills;
+      state.stats.secondWinds = calibState.stats.secondWinds;
+      state.zoneKills = calibState.zoneKills;
+      state.lostLoot = calibState.lostLoot;
+      state.codex = calibState.codex;
+      state.totalPlaySec += calibSec;
+      state.combat.retreatedNotice = calibState.combat.retreatedNotice;
+      tickBioVats(state, calibSec);
+      summary.kills = state.stats.totalKills - startKills;
+      summary.xpGained = state.skills.combat.xp - startXp;
+      summary.cashGained = state.cash - startCash;
+      summary.salvagePartsGained = state.salvageParts - startParts;
+      summary.retreatedEarly = true;
+      summary.retreatedReason = calibState.combat.retreatedNotice;
+      state.lastOfflineSummary = summary;
+      return summary;
+    }
+  }
+
+  const calibKills = calibState.stats.totalKills - startKills;
+  const avgKillSec = calibKills > 0 ? calibSec / calibKills : Math.max(4, computeCanIIdle(state).avgTtkSec + 0.8);
+  const projectedKills = Math.min(25000, Math.max(calibKills, Math.floor(elapsedSec / Math.max(0.75, avgKillSec))));
+
+  state.totalPlaySec += elapsedSec;
+  state.activeStims.adrenalineSec = Math.max(0, state.activeStims.adrenalineSec - elapsedSec);
+  state.activeStims.aegisSec = Math.max(0, state.activeStims.aegisSec - elapsedSec);
+  tickBioVats(state, elapsedSec);
+
+  let totalXp = 0;
+  let totalCash = 0;
+  let leads = 0;
+  let spores = 0;
+
+  for (let i = 0; i < projectedKills; i += 1) {
+    const template = pick(zone.enemies, rng);
+    const enemy = {
+      level: template.level,
+      isBoss: Boolean(template.isBoss),
+      xp: Math.round(template.xp * mayhem.xpMult),
+      cash: Math.round(template.cash * mayhem.cashMult),
+      catalystChance: template.catalystChance,
+    };
+    totalXp += enemy.xp;
+    totalCash += enemy.cash;
+
+    if (rng() < (enemy.catalystChance || 0.15)) {
+      if (rng() < 0.65) leads += 1;
+      else spores += 1;
+    }
+
+    const drops = rollEnemyDrop(state, enemy, zone, mayhem, rng);
+    for (const d of drops) handleDroppedItem(state, d, summary, true);
+  }
+
+  state.skills.combat.xp += totalXp;
+  state.cash += totalCash;
+  state.materials.salvageLeads += leads;
+  state.materials.alienSpores += spores;
+  state.stats.totalKills += projectedKills;
+  state.zoneKills[zone.id] = (state.zoneKills[zone.id] || 0) + projectedKills;
+  state.telemetry.kills += projectedKills;
+  state.telemetry.elapsedSec += elapsedSec;
+
+  evaluateUnlocks(state);
+
+  summary.kills = projectedKills;
+  summary.xpGained = state.skills.combat.xp - startXp;
+  summary.cashGained = state.cash - startCash;
+  summary.salvagePartsGained = state.salvageParts - startParts;
+  summary.catalystsGained = { salvageLeads: leads, alienSpores: spores };
+  for (const k of Object.keys(state.materials)) {
+    const diff = (state.materials[k] || 0) - (startMats[k] || 0);
+    if (diff > 0) summary.materialsGained[k] = diff;
+  }
+
+  pushLog(state, `Offline catch-up: ${projectedKills} kills, +$${summary.cashGained.toLocaleString()} cash, ${summary.keptItems.length} kept.`, 'system');
+  state.lastOfflineSummary = summary;
+  return summary;
+}
+
+// --- Loadout & Lost Loot Actions ---
+
+function equipItem(state, lootItemId, slotIndex = 0) {
+  const idx = state.lostLoot.findIndex((i) => i.id === lootItemId);
+  if (idx < 0) return { ok: false, error: 'Item not found in Lost Loot.' };
+  const item = state.lostLoot[idx];
+
+  if (item.kind === 'shield') {
+    const oldShield = state.equippedShield;
+    state.lostLoot.splice(idx, 1);
+    state.equippedShield = item;
+    state.combat.playerShield = Math.min(item.capacity, state.combat.playerShield);
+    if (oldShield) state.lostLoot.push(oldShield);
+    pushLog(state, `Equipped Shield: ${item.name}`, 'system');
+    return { ok: true };
+  }
+
+  const maxSlots = getUnlockedWeaponSlots(state);
+  const slot = clamp(slotIndex, 0, maxSlots - 1);
+  const oldWpn = state.loadout[slot];
+  state.lostLoot.splice(idx, 1);
+  state.loadout[slot] = item;
+  if (slot === state.combat.activeSlot) {
+    state.combat.magAmmo = item.magSize;
+    state.combat.reloadRemainingSec = 0;
+    state.combat.shotsInMag = 0;
+  }
+  if (oldWpn) state.lostLoot.push(oldWpn);
+  pushLog(state, `Equipped Slot ${slot + 1}: ${item.name}`, 'system');
+  return { ok: true };
+}
+
+function scrapLootItem(state, lootItemId) {
+  const idx = state.lostLoot.findIndex((i) => i.id === lootItemId);
+  if (idx < 0) return { ok: false, error: 'Item not found.' };
+  const [item] = state.lostLoot.splice(idx, 1);
+  const rar = RARITIES[item.rarity] || RARITIES.common;
+  const cash = Math.round(rar.scrapCash * (1 + (item.level - 1) * 0.14));
+  const parts = Math.max(1, Math.round(rar.scrapParts * (1 + (item.level - 1) * 0.06)));
+  state.cash += cash;
+  state.salvageParts += parts;
+  state.stats.totalScrapped += 1;
+  if (item.kind === 'weapon' && state.manufacturerLoyalty[item.manufacturer] !== undefined) {
+    state.manufacturerLoyalty[item.manufacturer] += 1;
+  }
+  return { ok: true, cash, parts, name: item.name };
+}
+
+function scrapAllNonLegendary(state) {
+  let cash = 0;
+  let parts = 0;
+  let count = 0;
+  const kept = [];
+  for (const item of state.lostLoot) {
+    if (item.rarity === 'legendary') {
+      kept.push(item);
+      continue;
+    }
+    const rar = RARITIES[item.rarity] || RARITIES.common;
+    cash += Math.round(rar.scrapCash * (1 + (item.level - 1) * 0.14));
+    parts += Math.max(1, Math.round(rar.scrapParts * (1 + (item.level - 1) * 0.06)));
+    count += 1;
+  }
+  state.lostLoot = kept;
+  state.cash += cash;
+  state.salvageParts += parts;
+  state.stats.totalScrapped += count;
+  return { count, cash, parts };
+}
+
+// --- Gunsmithing Actions (DDR-002 deterministic Tinker cap) ---
+
+function getWeaponRef(state, targetRef) {
+  if (!targetRef) return null;
+  if (targetRef.where === 'loadout') return state.loadout[targetRef.index] || null;
+  if (targetRef.where === 'loot') return state.lostLoot.find((i) => i.id === targetRef.id && i.kind === 'weapon') || null;
+  return null;
+}
+
+function extractWeaponPart(state, lootItemId, slotOrLicensed = 'licensed') {
+  const idx = state.lostLoot.findIndex((i) => i.id === lootItemId && i.kind === 'weapon');
+  if (idx < 0) return { ok: false, error: 'Weapon not found in Lost Loot.' };
+  const weapon = state.lostLoot[idx];
+
+  if (slotOrLicensed === 'licensed') {
+    if (!weapon.licensedPart) return { ok: false, error: 'Weapon has no Licensed Part.' };
+    const lp = weapon.licensedPart;
+    state.licensedChips[lp] = (state.licensedChips[lp] || 0) + 1;
+    state.lostLoot.splice(idx, 1);
+    state.skills.gunsmith.xp += 35 + weapon.level * 3;
+    return { ok: true, label: LICENSED_PARTS[lp].label };
+  }
+
+  if (!PART_SLOT_ORDER.includes(slotOrLicensed)) return { ok: false, error: 'Invalid part slot.' };
+  const partId = weapon.parts[slotOrLicensed];
+  const key = `${slotOrLicensed}:${partId}`;
+  state.partChips[key] = (state.partChips[key] || 0) + 1;
+  state.lostLoot.splice(idx, 1);
+  state.skills.gunsmith.xp += 22 + weapon.level * 2;
+  return { ok: true, label: findPartDef(slotOrLicensed, partId).name };
+}
+
+function previewTinkerWeapon(weapon, slotType, replacementId) {
+  if (!weapon || weapon.kind !== 'weapon') return null;
+  const copy = JSON.parse(JSON.stringify(weapon));
+  if (slotType === 'licensed') {
+    copy.licensedPart = replacementId;
+  } else {
+    copy.parts[slotType] = replacementId;
+  }
+  return recomputeWeaponStats(copy);
+}
+
+function tinkerWeapon(state, targetRef, slotType, replacementId) {
+  const weapon = getWeaponRef(state, targetRef);
+  if (!weapon || weapon.kind !== 'weapon') return { ok: false, error: 'Weapon not found.' };
+  if (weapon.isReplica) return { ok: false, error: 'Codex Replicas have 0 Tinker Slots.' };
+  if ((weapon.tinkersUsed || 0) >= (weapon.maxTinkers || 0)) {
+    return { ok: false, error: `Tinker limit reached (${weapon.tinkersUsed}/${weapon.maxTinkers}).` };
+  }
+
+  const fee = 60 + weapon.level * 12;
+  if (state.cash < fee) return { ok: false, error: `Need $${fee} Cash.` };
+
+  if (slotType === 'licensed') {
+    if (!LICENSED_PARTS[replacementId]) return { ok: false, error: 'Unknown Licensed Part.' };
+    if ((state.licensedChips[replacementId] || 0) <= 0) return { ok: false, error: 'No matching Licensed Part chip.' };
+    state.licensedChips[replacementId] -= 1;
+    weapon.licensedPart = replacementId;
+  } else {
+    if (!PART_SLOT_ORDER.includes(slotType)) return { ok: false, error: 'Invalid slot.' };
+    const key = `${slotType}:${replacementId}`;
+    if ((state.partChips[key] || 0) <= 0) return { ok: false, error: 'No matching part chip.' };
+    state.partChips[key] -= 1;
+    weapon.parts[slotType] = replacementId;
+  }
+
+  state.cash -= fee;
+  weapon.tinkersUsed = (weapon.tinkersUsed || 0) + 1;
+  weapon.tinkeredSlots.push(slotType);
+  state.skills.gunsmith.xp += 48 + weapon.level * 4;
+  state.stats.totalTinkers += 1;
+  recomputeWeaponStats(weapon);
+  return { ok: true, weapon, fee };
+}
+
+function forgeWeapon(state, recipeId, rng = Math.random) {
+  const recipe = FORGE_RECIPES.find((r) => r.id === recipeId);
+  if (!recipe) return { ok: false, error: 'Unknown recipe.' };
+  const gsLv = levelFromXp(state.skills.gunsmith.xp);
+  if (gsLv < recipe.levelReq) return { ok: false, error: `Requires Gunsmithing Lv ${recipe.levelReq}.` };
+  if ((state.materials[recipe.alloy] || 0) < recipe.qty) return { ok: false, error: `Not enough ${recipe.alloy}.` };
+  if (state.salvageParts < recipe.parts) return { ok: false, error: `Need ${recipe.parts} Salvage Parts.` };
+
+  state.materials[recipe.alloy] -= recipe.qty;
+  state.salvageParts -= recipe.parts;
+  state.skills.gunsmith.xp += recipe.xp;
+
+  const combatLv = levelFromXp(state.skills.combat.xp);
+  const minIdx = RARITY_ORDER.indexOf(recipe.guaranteedMinRarity);
+  const rolledIdx = Math.min(3, minIdx + (rng() < 0.25 ? 1 : 0)); // Forged frames max at Epic to protect Legendary boss drops!
+  const item = generateWeapon(
+    Math.max(1, Math.min(15, combatLv + 1)),
+    { type: recipe.type === 'random' ? undefined : recipe.type, rarity: RARITY_ORDER[rolledIdx], licensedBonus: 0.15 },
+    rng
+  );
+  addItemToLostLoot(state, item);
+  return { ok: true, item };
+}
+
+function digistructReplica(state, legendaryId) {
+  const spec = LEGENDARY_BY_ID[legendaryId];
+  if (!spec) return { ok: false, error: 'Unknown Legendary.' };
+  if (!state.codex[legendaryId]) return { ok: false, error: 'Discover this Legendary first!' };
+  const cost = 350 + levelFromXp(state.skills.combat.xp) * 40;
+  if (state.cash < cost) return { ok: false, error: `Need $${cost} Cash.` };
+
+  state.cash -= cost;
+  const lv = Math.max(1, Math.min(15, levelFromXp(state.skills.combat.xp)));
+  const replica = generateWeapon(lv, { legendaryId, isReplica: true }, () => 0.35);
+  replica.name = `${spec.name} (Replica)`;
+  addItemToLostLoot(state, replica);
+  return { ok: true, item: replica, cost };
+}
+
+// --- Chem-Lab Actions (DDR-003) ---
+
+function upgradeRepKit(state) {
+  const curTier = state.chemLab.repKitTier || 1;
+  if (curTier >= REP_KIT_TIERS.length) return { ok: false, error: 'Rep Kit already maxed.' };
+  const next = REP_KIT_TIERS[curTier];
+  if ((state.materials.bioReagents || 0) < next.costBio) return { ok: false, error: `Need ${next.costBio} Bio-Reagents.` };
+  if (state.cash < next.costCash) return { ok: false, error: `Need $${next.costCash} Cash.` };
+
+  state.materials.bioReagents -= next.costBio;
+  state.cash -= next.costCash;
+  state.chemLab.repKitTier = next.tier;
+  state.combat.repKitCharges = next.maxCharges;
+  state.combat.repKitCooldownSec = 0;
+  state.skills.chemlab.xp += next.xp;
+  return { ok: true, tier: next };
+}
+
+function craftStim(state, stimId) {
+  const stim = STIM_BY_ID[stimId];
+  if (!stim) return { ok: false, error: 'Unknown stim.' };
+  if ((state.materials.bioReagents || 0) < stim.costBio) return { ok: false, error: `Need ${stim.costBio} Bio-Reagents.` };
+  if (state.cash < stim.costCash) return { ok: false, error: `Need $${stim.costCash} Cash.` };
+
+  state.materials.bioReagents -= stim.costBio;
+  state.cash -= stim.costCash;
+  state.stimsOwned[stimId] = (state.stimsOwned[stimId] || 0) + 1;
+  state.skills.chemlab.xp += stim.xp;
+  return { ok: true };
+}
+
+function useStim(state, stimId) {
+  const stim = STIM_BY_ID[stimId];
+  if (!stim) return { ok: false, error: 'Unknown stim.' };
+  if ((state.stimsOwned[stimId] || 0) <= 0) return { ok: false, error: 'None owned.' };
+  state.stimsOwned[stimId] -= 1;
+  const key = stimId === 'adrenaline' ? 'adrenalineSec' : 'aegisSec';
+  state.activeStims[key] = (state.activeStims[key] || 0) + stim.durationSec;
+  pushLog(state, `Stim activated: ${stim.name} (${stim.durationSec}s)`, 'system');
+  return { ok: true };
+}
+
+function plantBioVat(state, vatIndex) {
+  const vat = state.chemLab.bioVats[vatIndex];
+  if (!vat || !vat.active) return { ok: false, error: 'Bio-Vat locked.' };
+  if (vat.usingSpore) return { ok: false, error: 'Spore already planted.' };
+  if ((state.materials.alienSpores || 0) <= 0) return { ok: false, error: 'No Alien Spores available.' };
+  state.materials.alienSpores -= 1;
+  vat.usingSpore = true;
+  return { ok: true };
+}
+
+// --- Settings & Controls ---
+
+function selectZone(state, zoneId) {
+  if (!canAccessZone(state, zoneId)) return { ok: false, error: 'Zone locked.' };
+  state.combat.zoneId = zoneId;
+  state.combat.enemy = spawnEnemy(state, zoneId, state.combat.mayhemLevel);
+  state.combat.enemyRespawnSec = 0;
+  state.combat.retreatedNotice = null;
+  state.focus = 'combat';
+  return { ok: true };
+}
+
+function setMayhemLevel(state, level) {
+  if (!state.unlocks.mayhem && level > 0) return { ok: false, error: 'Defeat Foreman Kragg first.' };
+  state.combat.mayhemLevel = clamp(Math.round(level), 0, MAYHEM_TIERS.length - 1);
+  state.combat.enemy = spawnEnemy(state, state.combat.zoneId, state.combat.mayhemLevel);
+  return { ok: true };
+}
+
+function setFocus(state, focus, scavengingNodeId = null) {
+  if (focus === 'scavenging') {
+    if (scavengingNodeId && SCAVENGING_NODE_BY_ID[scavengingNodeId]) {
+      const node = SCAVENGING_NODE_BY_ID[scavengingNodeId];
+      if (levelFromXp(state.skills.scavenging.xp) >= node.levelReq) {
+        state.skills.scavenging.activeNodeId = scavengingNodeId;
+      }
+    }
+    state.focus = 'scavenging';
+    return { ok: true };
+  }
+  state.focus = 'combat';
+  return { ok: true };
+}
+
+function triggerManualActionSkill(state) {
+  if (state.combat.actionSkillCooldownSec > 0) return { ok: false };
+  state.combat.actionSkillActiveSec = ACTION_SKILL.durationSec;
+  state.combat.actionSkillCooldownSec = ACTION_SKILL.cooldownSec;
+  pushLog(state, `${ACTION_SKILL.name} manually triggered!`, 'system');
+  return { ok: true };
+}
+
+function setActionSkillMode(state, mode) {
+  state.combat.actionSkillMode = mode === 'manual' ? 'manual' : 'auto';
+}
+
+function setAutoSwapMode(state, mode) {
+  if (mode === 'custom' || mode === 'manual' || mode === 'auto_layer') {
+    state.combat.autoSwapMode = mode;
+  }
+}
+
+function setLayerSlot(state, layer, slotIndex) {
+  if (!['shield', 'armor', 'flesh'].includes(layer)) return;
+  const maxSlots = getUnlockedWeaponSlots(state);
+  state.combat.layerSlots[layer] = clamp(slotIndex, 0, maxSlots - 1);
+}
+
+function setScrapperRule(state, patch) {
+  Object.assign(state.scrapper, patch);
+}
+
+function resetTelemetry(state) {
+  state.telemetry = { kills: 0, directDmg: 0, critDmg: 0, dotDmg: 0, stickyDmg: 0, elapsedSec: 0 };
+}
+
+// --- Persistence ---
+
+function serializeState(state) {
+  state.lastSavedAt = Date.now();
+  return JSON.stringify(state);
+}
+
+function deserializeState(json) {
+  if (typeof json !== 'string' || !json.trim()) return null;
+  try {
+    const parsed = JSON.parse(json);
+    if (!parsed || typeof parsed !== 'object' || parsed.version !== SAVE_VERSION) return null;
+    const base = createInitialState();
+    const merged = {
+      ...base,
+      ...parsed,
+      materials: { ...base.materials, ...(parsed.materials || {}) },
+      stimsOwned: { ...base.stimsOwned, ...(parsed.stimsOwned || {}) },
+      activeStims: { ...base.activeStims, ...(parsed.activeStims || {}) },
+      unlocks: { ...base.unlocks, ...(parsed.unlocks || {}) },
+      zoneKills: { ...base.zoneKills, ...(parsed.zoneKills || {}) },
+      scrapper: { ...base.scrapper, ...(parsed.scrapper || {}) },
+      telemetry: { ...base.telemetry, ...(parsed.telemetry || {}) },
+      stats: { ...base.stats, ...(parsed.stats || {}) },
+      skills: {
+        combat: { ...base.skills.combat, ...(parsed.skills?.combat || {}) },
+        scavenging: {
+          ...base.skills.scavenging,
+          ...(parsed.skills?.scavenging || {}),
+          mastery: { ...base.skills.scavenging.mastery, ...(parsed.skills?.scavenging?.mastery || {}) },
+        },
+        gunsmith: { ...base.skills.gunsmith, ...(parsed.skills?.gunsmith || {}) },
+        chemlab: { ...base.skills.chemlab, ...(parsed.skills?.chemlab || {}) },
+      },
+      chemLab: { ...base.chemLab, ...(parsed.chemLab || {}) },
+      combat: { ...base.combat, ...(parsed.combat || {}) },
+    };
+    merged.cash = Math.max(0, safeNum(merged.cash, 0));
+    merged.salvageParts = Math.max(0, safeNum(merged.salvageParts, 0));
+    merged.combat.playerHp = Math.max(1, safeNum(merged.combat.playerHp, getPlayerMaxHp(merged)));
+    if (!Array.isArray(merged.loadout) || merged.loadout.length !== 4) merged.loadout = base.loadout;
+    if (!Array.isArray(merged.lostLoot)) merged.lostLoot = [];
+    if (!merged.combat.enemy) merged.combat.enemy = spawnEnemy(merged, merged.combat.zoneId, merged.combat.mayhemLevel);
+    return merged;
+  } catch {
+    return null;
+  }
+}
+
+
+// --- ui.js ---
+// UI layer for Vault Idle vertical-slice prototype.
+// Separates structural re-renders from 100ms live metric/bar updates so controls never lose focus.
+
+
+const STORAGE_KEY = 'vault_idle_proto_save_v1';
+
+const VIEW_TITLES = {
+  combat: 'Combat Arena',
+  scavenging: 'Scavenging',
+  loot: 'Lost Loot & Auto-Scrapper',
+  gunsmith: 'Gunsmithing & Vault Codex',
+  chemlab: 'Chem-Lab & Bio-Vats',
+};
+
+let state = loadState();
+let currentView = 'combat';
+let gunsmithTab = 'tinker'; // 'tinker' | 'extract' | 'forge' | 'codex'
+let tinkerTarget = { where: 'loadout', index: 0 };
+let tinkerSlot = 'barrel';
+let tinkerChipId = '';
+let pendingResetConfirm = false;
+let lastRenderedKills = state.stats.totalKills;
+let lastRenderedLootSig = getLootSig();
+let lastRenderedUnlockSig = getUnlockSig();
+let lastLogLen = 0;
+let lastLogHead = '';
+let toastTimer = null;
+
+const $ = (id) => document.getElementById(id);
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmtNum(n) {
+  const num = Number.isFinite(n) ? n : 0;
+  if (Math.abs(num) >= 1e6) return `${(num / 1e6).toFixed(2)}M`;
+  if (Math.abs(num) >= 1e4) return `${(num / 1e3).toFixed(1)}K`;
+  return Math.round(num).toLocaleString();
+}
+
+function fmtDuration(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s % 60}s`;
+  return `${s}s`;
+}
+
+function weaponSvg(type) {
+  if (type === 'shotgun') {
+    return '<svg class="wc-icon" viewBox="0 0 36 20" fill="currentColor"><path d="M2 7h22v4H13l-2 5H7l1-5H2V7zm23 0h9v2h-9V7zm0 3h7v2h-7v-2z"/></svg>';
+  }
+  if (type === 'smg') {
+    return '<svg class="wc-icon" viewBox="0 0 36 20" fill="currentColor"><path d="M3 6h21v5h-6l1 6h-3l-1-6h-5l-1 5H6l1-5H3V6zm22 1h8v2h-8V7z"/></svg>';
+  }
+  return '<svg class="wc-icon" viewBox="0 0 36 20" fill="currentColor"><path d="M6 6h20v4H14l-2 7H7l2-7H6V6zm20 1h5v2h-5V7z"/></svg>';
+}
+
+function getLootSig() {
+  return `${state.lostLoot.length}:${state.lostLoot[0]?.id || ''}:${state.lostLoot[state.lostLoot.length - 1]?.id || ''}`;
+}
+
+function getUnlockSig() {
+  return JSON.stringify(state.unlocks);
+}
+
+function showToast(msg) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, serializeState(state));
+    const el = $('save-status');
+    if (el) el.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  } catch {
+    // Ignore storage quota errors in sandboxed iframes
+  }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = deserializeState(raw);
+    if (parsed) {
+      const elapsedSec = Math.floor((Date.now() - (parsed.lastSavedAt || Date.now())) / 1000);
+      if (elapsedSec >= 60) {
+        simulateOffline(parsed, Math.min(elapsedSec, 8 * 3600));
+      }
+      return parsed;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return createInitialState();
+}
+
+function getNextUnlockText() {
+  if (!state.unlocks.relayYard) {
+    return `${state.zoneKills.dustbowl || 0}/8 Dustbowl kills or Combat Lv ${levelFromXp(state.skills.combat.xp)}/3 → Relay Yard, Slot 2 & Gunsmithing`;
+  }
+  if (!state.unlocks.foundry) {
+    return `${state.zoneKills.relay_yard || 0}/12 Relay kills or Combat Lv ${levelFromXp(state.skills.combat.xp)}/6 → Foundry, Slot 3, Auto-Swap & Chem-Lab`;
+  }
+  if (!state.unlocks.kraggBoss) {
+    return `${state.zoneKills.foundry || 0}/12 Foundry kills or Combat Lv ${levelFromXp(state.skills.combat.xp)}/9 → Foreman Kragg Boss Arena`;
+  }
+  if (!state.unlocks.mayhem) {
+    return 'Defeat Foreman Kragg once → Weapon Slot 4 & Mayhem 1–3';
+  }
+  return 'All Act 1 systems unlocked. Chase Dedicated Legendaries & Mayhem 3!';
+}
+
+function renderSidebar() {
+  const combatLv = levelFromXp(state.skills.combat.xp);
+  const scavLv = levelFromXp(state.skills.scavenging.xp);
+  const gsLv = levelFromXp(state.skills.gunsmith.xp);
+  const chemLv = levelFromXp(state.skills.chemlab.xp);
+
+  $('sidebar-combat-lv').textContent = `LV ${combatLv}`;
+  $('meta-combat').textContent = `Lv ${combatLv}`;
+  $('meta-scavenging').textContent = `Lv ${scavLv}`;
+  $('meta-gunsmith').textContent = `Lv ${gsLv}`;
+  $('meta-chemlab').textContent = `Lv ${chemLv}`;
+
+  const lootMeta = $('meta-loot');
+  lootMeta.textContent = `${state.lostLoot.length}/${LOST_LOOT_CAP}`;
+  lootMeta.classList.toggle('alert', state.lostLoot.some((i) => i.rarity === 'legendary'));
+
+  $('nav-gunsmith').classList.toggle('hidden', !state.unlocks.gunsmith);
+  $('nav-chemlab').classList.toggle('hidden', !state.unlocks.chemLab);
+
+  for (const btn of document.querySelectorAll('#nav-list .nav-btn')) {
+    btn.classList.toggle('active', btn.dataset.view === currentView);
+  }
+
+  $('view-heading').textContent = VIEW_TITLES[currentView] || 'Vault Idle';
+  $('next-unlock-text').textContent = getNextUnlockText();
+
+  const focusLabel = state.focus === 'scavenging'
+    ? `Scavenging — ${(SCAVENGING_NODE_BY_ID[state.skills.scavenging.activeNodeId] || SCAVENGING_NODES[0]).name}`
+    : `Combat — ${(ZONE_BY_ID[state.combat.zoneId] || ZONES[0]).name}${state.combat.mayhemLevel > 0 ? ` (M${state.combat.mayhemLevel})` : ''}`;
+  $('active-focus-label').textContent = focusLabel;
+}
+
+function renderTinkerPips(weapon) {
+  if (weapon.isReplica) return '<span class="tinker-pips">Replica (0 Tinkers)</span>';
+  const max = weapon.maxTinkers || 0;
+  if (max <= 0) return '<span class="tinker-pips">No Tinkers</span>';
+  const used = weapon.tinkersUsed || 0;
+  let pips = '';
+  for (let i = 0; i < max; i += 1) {
+    pips += `<span class="pip ${i < used ? 'used' : 'available'}" title="${i < used ? 'Tinkered' : 'Available'}"></span>`;
+  }
+  return `<span class="tinker-pips">${pips} ${max - used}/${max} Tinker</span>`;
+}
+
+function renderWeaponCardHtml(weapon, opts = {}) {
+  const rar = RARITIES[weapon.rarity] || RARITIES.common;
+  const mfr = MANUFACTURERS[weapon.manufacturer] || MANUFACTURERS.jakobs;
+  const el = ELEMENTS[weapon.element] || ELEMENTS.kinetic;
+  const wType = WEAPON_TYPES[weapon.type] || WEAPON_TYPES.pistol;
+  const lic = weapon.licensedPart ? LICENSED_PARTS[weapon.licensedPart] : null;
+  const isLeg = weapon.rarity === 'legendary';
+
+  const cardClasses = [
+    'weapon-card',
+    opts.activeSlot ? 'active-slot' : '',
+    isLeg ? 'legendary-card' : '',
+  ].filter(Boolean).join(' ');
+
+  return `
+    <div class="${cardClasses}" style="--rarity-color:${rar.color}">
+      <div class="wc-header">
+        <div>
+          <div class="wc-title">${escapeHtml(weapon.name)}</div>
+          <div class="wc-sub">
+            <span style="color:${mfr.color};font-weight:800;">${escapeHtml(mfr.name)}</span>
+            <span>Lv ${weapon.level} ${escapeHtml(wType.label)}</span>
+          </div>
+        </div>
+        ${weaponSvg(weapon.type)}
+      </div>
+      <div class="wc-tags">
+        <span class="chip" style="color:${el.color};border-color:#08090b;">${el.short}${weapon.dualElement ? `/${ELEMENTS[weapon.dualElement].short}` : ''}</span>
+        <span class="chip" style="color:${mfr.color};">${escapeHtml(mfr.gimmickLabel)}</span>
+        ${lic ? `<span class="chip" style="color:${lic.color};">Lic: ${escapeHtml(lic.short)}</span>` : ''}
+      </div>
+      <div class="wc-stats">
+        <div class="wc-stat"><span>Eff. DPS</span><strong>${fmtNum(weapon.dps)}</strong></div>
+        <div class="wc-stat"><span>Damage</span><strong>${weapon.damage}${weapon.pellets > 1 ? `×${weapon.pellets}` : ''}</strong></div>
+        <div class="wc-stat"><span>Crit</span><strong>${Math.round(weapon.critChance * 100)}%</strong></div>
+        <div class="wc-stat"><span>RPM</span><strong>${weapon.fireRate}</strong></div>
+        <div class="wc-stat"><span>Mag</span><strong>${weapon.magSize}</strong></div>
+        <div class="wc-stat"><span>Reload</span><strong>${weapon.reloadSec}s</strong></div>
+      </div>
+      ${weapon.redText ? `<div class="wc-redtext">"${escapeHtml(weapon.redText)}"</div>` : ''}
+      ${weapon.effectSummary ? `<div class="wc-effect">${escapeHtml(weapon.effectSummary)}</div>` : ''}
+      <div class="controls-row" style="justify-content:space-between;">
+        ${renderTinkerPips(weapon)}
+        <span class="small muted tabular">Score ${fmtNum(weapon.score)}</span>
+      </div>
+      ${opts.actionsHtml ? `<div class="wc-actions">${opts.actionsHtml}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderShieldCardHtml(shield, actionsHtml = '') {
+  const rar = RARITIES[shield.rarity] || RARITIES.common;
+  return `
+    <div class="shield-card" style="--rarity-color:${rar.color}">
+      <div class="wc-header">
+        <div>
+          <div class="wc-title" style="color:${rar.color}">${escapeHtml(shield.name)}</div>
+          <div class="wc-sub"><span>Lv ${shield.level} ${escapeHtml(shield.archetype.toUpperCase())} Shield</span></div>
+        </div>
+        <span class="chip chip-shield">SHD</span>
+      </div>
+      <div class="wc-stats">
+        <div class="wc-stat"><span>Capacity</span><strong>${fmtNum(shield.capacity)}</strong></div>
+        <div class="wc-stat"><span>Recharge</span><strong>${shield.rechargeRate}/s</strong></div>
+        <div class="wc-stat"><span>Delay</span><strong>${shield.rechargeDelaySec}s</strong></div>
+      </div>
+      <div class="wc-effect">${escapeHtml(shield.effect)}${shield.novaDmg ? ` (${shield.novaDmg} ${shield.novaElement} nova)` : ''}</div>
+      ${actionsHtml ? `<div class="wc-actions">${actionsHtml}</div>` : ''}
+    </div>
+  `;
+}
+
+// --- Combat View ---
+
+function renderCombatView() {
+  const idle = computeCanIIdle(state);
+  const maxSlots = getUnlockedWeaponSlots(state);
+  const statusCls = idle.status === 'SAFE' ? 'safe' : idle.status === 'RISKY' ? 'risky' : 'unsafe';
+  const statusText = idle.status === 'SAFE' ? '100% SAFE' : idle.status === 'RISKY' ? 'FFYL-DEPENDENT' : 'UNSAFE';
+
+  const zoneCards = ZONES.map((z) => {
+    const unlocked = canAccessZone(state, z.id);
+    const selected = state.combat.zoneId === z.id;
+    const layers = z.layersLabel.map((l) => `<span class="chip chip-${l}">${LAYER_META[l].label}</span>`).join('');
+    return `
+      <button type="button" class="zone-card ${selected ? 'selected' : ''}" id="zone-select-${z.id}" data-zone="${z.id}" ${unlocked ? '' : 'disabled'}>
+        <div class="zone-top">
+          <span class="zone-name">${escapeHtml(z.name)}</span>
+          <span class="zone-lvl">${escapeHtml(z.levelLabel)}</span>
+        </div>
+        <div class="zone-layers">
+          ${z.isBossZone ? '<span class="chip chip-boss">BOSS</span>' : ''}
+          ${layers}
+        </div>
+        <div class="small muted">${unlocked ? escapeHtml(z.summary) : `Locked: ${escapeHtml(z.unlockText)}`}</div>
+        <div class="small tabular muted">Kills: ${fmtNum(state.zoneKills[z.id] || 0)}</div>
+      </button>
+    `;
+  }).join('');
+
+  const mayhemHtml = state.unlocks.mayhem
+    ? `
+      <div class="controls-row">
+        <span class="small muted">Mayhem:</span>
+        <select id="mayhem-select" class="select-ctrl" aria-label="Mayhem difficulty">
+          ${MAYHEM_TIERS.map((m) => `<option value="${m.level}" ${state.combat.mayhemLevel === m.level ? 'selected' : ''}>${escapeHtml(m.label)} (${m.xpMult}x XP)</option>`).join('')}
+        </select>
+      </div>`
+    : `<span class="small muted">Clear Foreman Kragg to unlock Mayhem 1–3</span>`;
+
+  const slotCards = [];
+  for (let i = 0; i < 4; i += 1) {
+    if (i >= maxSlots) {
+      const req = i === 1 ? 'Zone 2 (8 Dustbowl kills / Lv 3)' : i === 2 ? 'Zone 3 (12 Relay kills / Lv 6)' : 'Defeat Foreman Kragg';
+      slotCards.push(`<div class="weapon-card empty-slot"><strong>Slot ${i + 1} Locked</strong><span>${req}</span></div>`);
+    } else if (!state.loadout[i]) {
+      slotCards.push(`<div class="weapon-card empty-slot"><strong>Slot ${i + 1} Empty</strong><span>Equip a gun from Lost Loot</span></div>`);
+    } else {
+      const w = state.loadout[i];
+      const tinkerBtn = state.unlocks.gunsmith && !w.isReplica && w.tinkersUsed < w.maxTinkers
+        ? `<button type="button" class="btn btn-sm" data-goto-tinker-slot="${i}">Tinker</button>`
+        : '';
+      const lockBtn = state.combat.autoSwapMode === 'manual' && state.combat.activeSlot !== i
+        ? `<button type="button" class="btn btn-sm btn-primary" data-set-active-slot="${i}">Use Now</button>`
+        : '';
+      slotCards.push(renderWeaponCardHtml(w, {
+        activeSlot: state.combat.activeSlot === i,
+        actionsHtml: `${tinkerBtn}${lockBtn}<span class="small muted" style="margin-left:auto;align-self:center;">Slot ${i + 1}</span>`,
+      }));
+    }
+  }
+
+  const swapRuleControls = state.unlocks.autoSwapRules && state.combat.autoSwapMode === 'custom'
+    ? `
+      <div class="swap-grid">
+        ${['shield', 'armor', 'flesh'].map((layer) => `
+          <div class="swap-cell">
+            <span class="chip chip-${layer}">${LAYER_META[layer].label}</span>
+            <select class="select-ctrl" id="swap-layer-${layer}" data-layer-slot="${layer}" aria-label="Weapon slot for ${layer}">
+              ${Array.from({ length: maxSlots }, (_, idx) => `<option value="${idx}" ${state.combat.layerSlots[layer] === idx ? 'selected' : ''}>Slot ${idx + 1}${state.loadout[idx] ? `: ${escapeHtml(state.loadout[idx].name)}` : ''}</option>`).join('')}
+            </select>
+          </div>`).join('')}
+      </div>`
+    : '';
+
+  const repTier = getRepKitTier(state);
+
+  $('main-content').innerHTML = `
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">Act 1 Zones (Fixed Tier)</h3>
+        ${mayhemHtml}
+      </div>
+      <div class="zone-strip">${zoneCards}</div>
+    </section>
+
+    <section class="idle-bar" aria-label="Can I Idle status">
+      <div class="idle-status-group">
+        <span class="idle-badge ${statusCls}" id="idle-status-badge">${statusText}</span>
+        <span class="small muted" id="idle-reason">${escapeHtml(idle.reason)}</span>
+      </div>
+      <div class="idle-metrics tabular">
+        <div class="idle-metric"><span>Kills/hr</span><strong id="idle-kills">${fmtNum(idle.estKillsPerHr)}</strong></div>
+        <div class="idle-metric"><span>XP/hr</span><strong id="idle-xp">${fmtNum(idle.estXpPerHr)}</strong></div>
+        <div class="idle-metric"><span>Cash/hr</span><strong id="idle-cash">$${fmtNum(idle.estCashPerHr)}</strong></div>
+        <div class="idle-metric"><span>Avg TTK</span><strong id="idle-ttk">${idle.avgTtkSec}s</strong></div>
+      </div>
+    </section>
+
+    <section class="arena-grid">
+      <div class="combatant-box" id="player-box">
+        <div class="combatant-head">
+          <h3 class="combatant-name">Vault Hunter <span class="muted small tabular" id="player-lv-inline">Lv 1</span></h3>
+          <span class="chip" id="player-focus-chip">${state.focus === 'combat' ? 'FIRING' : 'PAUSED (SCAVENGING)'}</span>
+        </div>
+
+        <div class="bar-row">
+          <div class="bar-label"><span>Shield (${escapeHtml(state.equippedShield?.archetype || 'standard')})</span><span class="tabular" id="player-shield-txt">0 / 0</span></div>
+          <div class="bar-track"><div class="bar-fill shield" id="player-shield-bar"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label"><span>Health</span><span class="tabular" id="player-hp-txt">0 / 0</span></div>
+          <div class="bar-track"><div class="bar-fill flesh" id="player-hp-bar"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label"><span id="cadence-label">Magazine</span><span class="tabular" id="cadence-txt">0 / 0</span></div>
+          <div class="bar-track thin"><div class="bar-fill reload" id="cadence-bar"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label"><span>Combat XP</span><span class="tabular" id="combat-xp-txt">0 / 120</span></div>
+          <div class="bar-track thin"><div class="bar-fill xp" id="combat-xp-bar"></div></div>
+        </div>
+
+        <div class="controls-row">
+          <button type="button" class="btn btn-sm btn-primary" id="btn-action-skill">${escapeHtml(ACTION_SKILL.name)}</button>
+          <button type="button" class="btn btn-sm" id="btn-action-mode">${state.combat.actionSkillMode === 'auto' ? 'Skill: AUTO' : 'Skill: MANUAL'}</button>
+          <span class="small muted tabular" id="repkit-readout">${escapeHtml(repTier.name)}: ${state.combat.repKitCharges}/${repTier.maxCharges}</span>
+          <label class="threshold-label">
+            Auto-Heal <input type="range" id="repkit-threshold" min="20" max="85" step="5" value="${Math.round((state.combat.repKitThreshold || 0.5) * 100)}" />
+            <span class="tabular" id="repkit-thresh-val">${Math.round((state.combat.repKitThreshold || 0.5) * 100)}%</span>
+          </label>
+        </div>
+
+        <div class="bar-row hidden" id="ffyl-wrap">
+          <div class="bar-label"><span style="color:#ff8080;">FIGHT FOR YOUR LIFE (+50% RPM)</span><span class="tabular" id="ffyl-txt">6.0s</span></div>
+          <div class="bar-track thin"><div class="bar-fill flesh" id="ffyl-bar"></div></div>
+        </div>
+        <div class="small muted tabular" id="ffyl-cd-txt">FFYL Ready (60s CD)</div>
+      </div>
+
+      <div class="combatant-box" id="enemy-box">
+        <div class="combatant-head">
+          <h3 class="combatant-name" id="enemy-name">Waiting...</h3>
+          <span class="zone-lvl tabular" id="enemy-lv">Lv 1</span>
+        </div>
+
+        <div class="bar-row" id="enemy-shield-row">
+          <div class="bar-label"><span>Shield (Weak: Shock)</span><span class="tabular" id="enemy-shield-txt">0 / 0</span></div>
+          <div class="bar-track"><div class="bar-fill shield" id="enemy-shield-bar"></div></div>
+        </div>
+        <div class="bar-row" id="enemy-armor-row">
+          <div class="bar-label"><span>Armor (Weak: Corrosive)</span><span class="tabular" id="enemy-armor-txt">0 / 0</span></div>
+          <div class="bar-track"><div class="bar-fill armor" id="enemy-armor-bar"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label"><span>Flesh (Weak: Incendiary)</span><span class="tabular" id="enemy-flesh-txt">0 / 0</span></div>
+          <div class="bar-track"><div class="bar-fill flesh" id="enemy-flesh-bar"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label"><span>Enemy Attack</span><span class="tabular" id="enemy-atk-txt">0 dmg</span></div>
+          <div class="bar-track thin"><div class="bar-fill enemy-atk" id="enemy-atk-bar"></div></div>
+        </div>
+
+        <div class="status-pills" id="enemy-status-pills"></div>
+        <div class="small muted" id="retreat-banner"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">Equipped Loadout (${maxSlots}/4 Slots) &amp; Auto-Swap</h3>
+        <div class="controls-row">
+          <span class="small muted">Swap Rule:</span>
+          <select id="autoswap-select" class="select-ctrl" aria-label="Auto-swap mode">
+            ${AUTO_SWAP_OPTIONS.filter((o) => o.id !== 'custom' || state.unlocks.autoSwapRules).map((o) => `<option value="${o.id}" ${state.combat.autoSwapMode === o.id ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="loadout-grid">${slotCards.join('')}</div>
+      ${swapRuleControls}
+      <div style="margin-top:12px;">
+        <div class="small muted" style="margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Equipped Shield</div>
+        ${renderShieldCardHtml(state.equippedShield)}
+      </div>
+    </section>
+
+    <section class="telemetry-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3 class="panel-title">DPS Breakdown</h3>
+          <button type="button" class="btn btn-sm" id="btn-reset-telemetry">Reset</button>
+        </div>
+        <div class="dps-stack">
+          <div class="dps-seg dps-direct" id="seg-direct" style="width:25%"></div>
+          <div class="dps-seg dps-crit" id="seg-crit" style="width:25%"></div>
+          <div class="dps-seg dps-dot" id="seg-dot" style="width:25%"></div>
+          <div class="dps-seg dps-sticky" id="seg-sticky" style="width:25%"></div>
+        </div>
+        <div class="dps-legend tabular">
+          <div class="dps-legend-item"><span><i class="dot-swatch dps-direct"></i>Direct</span><strong id="val-direct">0%</strong></div>
+          <div class="dps-legend-item"><span><i class="dot-swatch dps-crit"></i>Crit / Ricochet</span><strong id="val-crit">0%</strong></div>
+          <div class="dps-legend-item"><span><i class="dot-swatch dps-dot"></i>Elemental DoT</span><strong id="val-dot">0%</strong></div>
+          <div class="dps-legend-item"><span><i class="dot-swatch dps-sticky"></i>Sticky / Nova</span><strong id="val-sticky">0%</strong></div>
+        </div>
+        <div class="small muted tabular" style="margin-top:8px;" id="telemetry-total">Total kills: 0 | Second Winds: 0 | Salvaged: 0</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3 class="panel-title">Combat Feed</h3>
+          <span class="small muted">Gimmicks &amp; Drops</span>
+        </div>
+        <div class="combat-log" id="combat-log"></div>
+      </div>
+    </section>
+  `;
+
+  bindCombatHandlers();
+  lastLogLen = 0;
+  lastLogHead = '';
+  updateLiveMetrics();
+}
+
+function bindCombatHandlers() {
+  for (const btn of document.querySelectorAll('[data-zone]')) {
+    btn.addEventListener('click', () => {
+      const res = selectZone(state, btn.dataset.zone);
+      if (res.ok) {
+        renderSidebar();
+        renderCombatView();
+      }
+    });
+  }
+
+  const mayhemSel = $('mayhem-select');
+  if (mayhemSel) {
+    mayhemSel.addEventListener('change', () => {
+      setMayhemLevel(state, Number(mayhemSel.value));
+      renderSidebar();
+      renderCombatView();
+      showToast(`Mayhem set to M${state.combat.mayhemLevel}`);
+    });
+  }
+
+  const swapSel = $('autoswap-select');
+  if (swapSel) {
+    swapSel.addEventListener('change', () => {
+      setAutoSwapMode(state, swapSel.value);
+      renderCombatView();
+    });
+  }
+
+  for (const sel of document.querySelectorAll('[data-layer-slot]')) {
+    sel.addEventListener('change', () => {
+      setLayerSlot(state, sel.dataset.layerSlot, Number(sel.value));
+    });
+  }
+
+  const thresh = $('repkit-threshold');
+  if (thresh) {
+    thresh.addEventListener('input', () => {
+      state.combat.repKitThreshold = Number(thresh.value) / 100;
+      $('repkit-thresh-val').textContent = `${thresh.value}%`;
+    });
+  }
+
+  $('btn-action-skill')?.addEventListener('click', () => {
+    const res = triggerManualActionSkill(state);
+    if (res.ok) showToast(`${ACTION_SKILL.name} active!`);
+  });
+
+  $('btn-action-mode')?.addEventListener('click', () => {
+    setActionSkillMode(state, state.combat.actionSkillMode === 'auto' ? 'manual' : 'auto');
+    $('btn-action-mode').textContent = state.combat.actionSkillMode === 'auto' ? 'Skill: AUTO' : 'Skill: MANUAL';
+  });
+
+  $('btn-reset-telemetry')?.addEventListener('click', () => {
+    resetTelemetry(state);
+    updateLiveMetrics();
+  });
+
+  for (const btn of document.querySelectorAll('[data-goto-tinker-slot]')) {
+    btn.addEventListener('click', () => {
+      tinkerTarget = { where: 'loadout', index: Number(btn.dataset.gotoTinkerSlot) };
+      gunsmithTab = 'tinker';
+      switchView('gunsmith');
+    });
+  }
+
+  for (const btn of document.querySelectorAll('[data-set-active-slot]')) {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.setActiveSlot);
+      if (state.loadout[idx]) {
+        state.combat.activeSlot = idx;
+        state.combat.magAmmo = state.loadout[idx].magSize;
+        state.combat.reloadRemainingSec = 0;
+        renderCombatView();
+      }
+    });
+  }
+}
+
+// --- Scavenging View ---
+
+function renderScavengingView() {
+  const scav = state.skills.scavenging;
+  const scavLv = levelFromXp(scav.xp);
+  const nextLvXp = xpForLevel(scavLv + 1);
+  const prevLvXp = xpForLevel(scavLv);
+  const pool = getMasteryPoolBonus(state);
+
+  const nodesHtml = SCAVENGING_NODES.map((node) => {
+    const locked = scavLv < node.levelReq;
+    const isActive = state.focus === 'scavenging' && scav.activeNodeId === node.id;
+    const mXp = scav.mastery[node.id] || 0;
+    const mLv = levelFromXp(mXp);
+    const mPct = Math.min(100, ((mXp - xpForLevel(mLv)) / Math.max(1, xpForLevel(mLv + 1) - xpForLevel(mLv))) * 100);
+
+    return `
+      <div class="skill-node ${isActive ? 'active-node' : ''}">
+        <div class="zone-top">
+          <span class="zone-name">${escapeHtml(node.name)}</span>
+          <span class="zone-lvl">Lv ${node.levelReq}</span>
+        </div>
+        <div class="small muted">Yields <strong>+${node.outputQty} ${escapeHtml(node.outputLabel)}</strong> &amp; +$${node.cashBonus} every ${node.intervalSec}s</div>
+        <div class="bar-row">
+          <div class="bar-label"><span>Node Mastery Lv ${mLv}</span><span class="tabular">${Math.round(mPct)}%</span></div>
+          <div class="bar-track thin"><div class="bar-fill ochre" style="width:${mPct.toFixed(1)}%"></div></div>
+        </div>
+        ${isActive ? `<div class="bar-row"><div class="bar-label"><span>Progress</span><span class="tabular" id="scav-node-prog-txt">0%</span></div><div class="bar-track thin"><div class="bar-fill safe" id="scav-node-prog-bar"></div></div></div>` : ''}
+        <div class="controls-row">
+          <button type="button" class="btn ${isActive ? 'btn-active' : 'btn-primary'}" data-scav-node="${node.id}" ${locked ? 'disabled' : ''}>
+            ${locked ? `Requires Lv ${node.levelReq}` : isActive ? 'Scavenging Active' : 'Start Scavenging'}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  $('main-content').innerHTML = `
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">Scavenging Lv ${scavLv} — Sole Source of Raw Alloys</h3>
+        <button type="button" class="btn btn-sm ${state.focus === 'combat' ? 'btn-active' : ''}" id="btn-return-combat">Return to Combat</button>
+      </div>
+      <div class="bar-row" style="margin-bottom:10px;">
+        <div class="bar-label"><span>Scavenging XP</span><span class="tabular">${fmtNum(scav.xp - prevLvXp)} / ${fmtNum(Math.max(1, nextLvXp - prevLvXp))}</span></div>
+        <div class="bar-track thin"><div class="bar-fill xp" style="width:${Math.min(100, ((scav.xp - prevLvXp) / Math.max(1, nextLvXp - prevLvXp)) * 100).toFixed(1)}%"></div></div>
+      </div>
+      <div class="materials-row">
+        <div class="mat-pill">Scrap Alloy <strong id="mat-scrapAlloy">${fmtNum(state.materials.scrapAlloy)}</strong></div>
+        <div class="mat-pill">Hardened Alloy <strong id="mat-hardenedAlloy">${fmtNum(state.materials.hardenedAlloy)}</strong></div>
+        <div class="mat-pill">Eridian Alloy <strong id="mat-eridianAlloy">${fmtNum(state.materials.eridianAlloy)}</strong></div>
+        <div class="mat-pill cat">Salvage Leads (2× Speed &amp; Yield) <strong id="mat-salvageLeads">${fmtNum(state.materials.salvageLeads)}</strong></div>
+      </div>
+      <div class="small muted" style="margin-top:8px;">
+        Combat never drops raw alloys directly — instead it drops <strong>Salvage Leads</strong> that cut cycle time in half and double alloy output.
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">Wreckage Nodes</h3>
+        <span class="small muted">Active Focus switches here (Bio-Vats keep growing passively!)</span>
+      </div>
+      <div class="cards-grid">${nodesHtml}</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">Mastery Pool Checkpoints</h3>
+        <span class="tabular small">${(pool.pct * 100).toFixed(1)}% Filled</span>
+      </div>
+      <div class="bar-track thin"><div class="bar-fill ochre" style="width:${(pool.pct * 100).toFixed(1)}%"></div></div>
+      <div class="checkpoints-row">
+        ${MASTERY_POOL_CHECKPOINTS.map((cp) => `<div class="cp-cell ${pool.pct >= cp.pct ? 'reached' : ''}"><strong>${cp.label}</strong> — ${escapeHtml(cp.bonus)}</div>`).join('')}
+      </div>
+    </section>
+  `;
+
+  $('btn-return-combat')?.addEventListener('click', () => {
+    setFocus(state, 'combat');
+    switchView('combat');
+  });
+
+  for (const btn of document.querySelectorAll('[data-scav-node]')) {
+    btn.addEventListener('click', () => {
+      setFocus(state, 'scavenging', btn.dataset.scavNode);
+      renderSidebar();
+      renderScavengingView();
+    });
+  }
+}
+
+// --- Lost Loot & Auto-Scrapper View ---
+
+function renderLootView() {
+  const maxSlots = getUnlockedWeaponSlots(state);
+  const rules = state.scrapper;
+
+  const cardsHtml = state.lostLoot.length === 0
+    ? '<div class="small muted" style="padding:18px;text-align:center;">Lost Loot Machine is empty. Junk drops are auto-scrapped into Cash &amp; Salvage Parts — try fighting or clicking <strong>+1h Sim</strong>!</div>'
+    : state.lostLoot.map((item) => {
+      if (item.kind === 'shield') {
+        return renderShieldCardHtml(item, `
+          <button type="button" class="btn btn-sm btn-primary" data-equip-id="${item.id}" data-equip-slot="0">Equip</button>
+          <button type="button" class="btn btn-sm btn-danger" data-scrap-id="${item.id}">Scrap</button>
+        `);
+      }
+      const equipBtns = Array.from({ length: maxSlots }, (_, idx) => `<button type="button" class="btn btn-sm btn-primary" data-equip-id="${item.id}" data-equip-slot="${idx}">Eq S${idx + 1}</button>`).join('');
+      const tinkerBtn = state.unlocks.gunsmith && !item.isReplica && item.tinkersUsed < item.maxTinkers
+        ? `<button type="button" class="btn btn-sm btn-teal" data-goto-tinker-id="${item.id}">Tinker</button>`
+        : '';
+      const extractBtn = state.unlocks.gunsmith
+        ? `<button type="button" class="btn btn-sm" data-goto-extract-id="${item.id}">Extract</button>`
+        : '';
+      return renderWeaponCardHtml(item, {
+        actionsHtml: `${equipBtns}${tinkerBtn}${extractBtn}<button type="button" class="btn btn-sm btn-danger" data-scrap-id="${item.id}">Scrap</button>`,
+      });
+    }).join('');
+
+  $('main-content').innerHTML = `
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">Day-1 Programmable Auto-Scrapper</h3>
+        <span class="small muted">Junk converts inline during combat &amp; offline catch-up</span>
+      </div>
+      <div class="rules-grid">
+        <div class="rule-item">
+          <span class="small muted" style="font-weight:700;">Minimum Keep Rarity</span>
+          <select id="scrap-min-rarity" class="select-ctrl" aria-label="Minimum keep rarity">
+            ${RARITY_ORDER.map((r) => `<option value="${r}" ${rules.minKeepRarity === r ? 'selected' : ''}>${RARITIES[r].label}+</option>`).join('')}
+          </select>
+        </div>
+        <div class="rule-item">
+          <label><input type="checkbox" id="scrap-only-higher" ${rules.onlyKeepHigherDps ? 'checked' : ''} /> Scrap non-Legendary ≤ lowest equipped DPS</label>
+          <span class="small muted">Stops stale Rare/Epic clutter during long AFK runs.</span>
+        </div>
+        <div class="rule-item">
+          <label><input type="checkbox" id="scrap-keep-leg" ${rules.alwaysKeepNewLegendary ? 'checked' : ''} /> Always keep uncollected Legendaries</label>
+          <label><input type="checkbox" id="scrap-keep-lic" ${rules.alwaysKeepLicensed ? 'checked' : ''} /> Always keep Rare+ Licensed Parts</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">Lost Loot Machine (${state.lostLoot.length}/${LOST_LOOT_CAP})</h3>
+        <button type="button" class="btn btn-sm btn-danger" id="btn-scrap-all-nonleg" ${state.lostLoot.some((i) => i.rarity !== 'legendary') ? '' : 'disabled'}>Scrap All Non-Legendary</button>
+      </div>
+      <div class="loadout-grid">${cardsHtml}</div>
+    </section>
+  `;
+
+  $('scrap-min-rarity')?.addEventListener('change', (e) => {
+    setScrapperRule(state, { minKeepRarity: e.target.value });
+    showToast(`Auto-Scrapper keeps ${RARITIES[e.target.value].label}+`);
+  });
+  $('scrap-only-higher')?.addEventListener('change', (e) => setScrapperRule(state, { onlyKeepHigherDps: e.target.checked }));
+  $('scrap-keep-leg')?.addEventListener('change', (e) => setScrapperRule(state, { alwaysKeepNewLegendary: e.target.checked }));
+  $('scrap-keep-lic')?.addEventListener('change', (e) => setScrapperRule(state, { alwaysKeepLicensed: e.target.checked }));
+
+  $('btn-scrap-all-nonleg')?.addEventListener('click', () => {
+    const res = scrapAllNonLegendary(state);
+    showToast(`Scrapped ${res.count} items (+$${fmtNum(res.cash)}, +${res.parts} parts)`);
+    renderSidebar();
+    renderLootView();
+  });
+
+  for (const btn of document.querySelectorAll('[data-equip-id]')) {
+    btn.addEventListener('click', () => {
+      const res = equipItem(state, btn.dataset.equipId, Number(btn.dataset.equipSlot));
+      if (res.ok) {
+        showToast('Item equipped');
+        renderSidebar();
+        renderLootView();
+      }
+    });
+  }
+
+  for (const btn of document.querySelectorAll('[data-scrap-id]')) {
+    btn.addEventListener('click', () => {
+      const res = scrapLootItem(state, btn.dataset.scrapId);
+      if (res.ok) {
+        showToast(`Scrapped ${res.name} (+$${res.cash}, +${res.parts} parts)`);
+        renderSidebar();
+        renderLootView();
+      }
+    });
+  }
+
+  for (const btn of document.querySelectorAll('[data-goto-tinker-id]')) {
+    btn.addEventListener('click', () => {
+      tinkerTarget = { where: 'loot', id: btn.dataset.gotoTinkerId };
+      gunsmithTab = 'tinker';
+      switchView('gunsmith');
+    });
+  }
+
+  for (const btn of document.querySelectorAll('[data-goto-extract-id]')) {
+    btn.addEventListener('click', () => {
+      gunsmithTab = 'extract';
+      switchView('gunsmith');
+    });
+  }
+}
+
+// --- Gunsmithing View ---
+
+function getAvailableWeaponsForTinker() {
+  const list = [];
+  for (let i = 0; i < state.loadout.length; i += 1) {
+    if (state.loadout[i]) list.push({ label: `Slot ${i + 1}: ${state.loadout[i].name}`, ref: { where: 'loadout', index: i }, weapon: state.loadout[i] });
+  }
+  for (const item of state.lostLoot) {
+    if (item.kind === 'weapon') list.push({ label: `Loot: ${item.name} (Lv ${item.level})`, ref: { where: 'loot', id: item.id }, weapon: item });
+  }
+  return list;
+}
+
+function getSelectedTinkerEntry(options) {
+  if (options.length === 0) return null;
+  if (tinkerTarget.where === 'loadout') {
+    const found = options.find((o) => o.ref.where === 'loadout' && o.ref.index === tinkerTarget.index);
+    if (found) return found;
+  }
+  if (tinkerTarget.where === 'loot') {
+    const found = options.find((o) => o.ref.where === 'loot' && o.ref.id === tinkerTarget.id);
+    if (found) return found;
+  }
+  return options[0];
+}
+
+function renderGunsmithView() {
+  const gsLv = levelFromXp(state.skills.gunsmith.xp);
+  let bodyHtml = '';
+
+  if (gunsmithTab === 'tinker') {
+    const options = getAvailableWeaponsForTinker();
+    const sel = getSelectedTinkerEntry(options);
+    const chipList = tinkerSlot === 'licensed'
+      ? Object.entries(state.licensedChips).filter(([, c]) => c > 0).map(([id, c]) => ({ id, label: `${LICENSED_PARTS[id].label} (×${c})` }))
+      : Object.entries(state.partChips)
+        .filter(([key, c]) => c > 0 && key.startsWith(`${tinkerSlot}:`))
+        .map(([key, c]) => {
+          const partId = key.split(':')[1];
+          return { id: partId, label: `${findPartDef(tinkerSlot, partId).name} (×${c})` };
+        });
+
+    if (!chipList.some((c) => c.id === tinkerChipId)) tinkerChipId = chipList[0]?.id || '';
+    const preview = sel && tinkerChipId ? previewTinkerWeapon(sel.weapon, tinkerSlot, tinkerChipId) : null;
+    const fee = sel ? 60 + sel.weapon.level * 12 : 0;
+
+    const diffHtml = preview ? `
+      <div class="diff-box">
+        <div><span class="small muted">Eff. DPS</span><div class="tabular">${fmtNum(sel.weapon.dps)} → <span class="${preview.dps >= sel.weapon.dps ? 'diff-up' : 'diff-down'}">${fmtNum(preview.dps)}</span></div></div>
+        <div><span class="small muted">Damage</span><div class="tabular">${sel.weapon.damage} → <strong>${preview.damage}</strong></div></div>
+        <div><span class="small muted">RPM</span><div class="tabular">${sel.weapon.fireRate} → <strong>${preview.fireRate}</strong></div></div>
+        <div><span class="small muted">Reload</span><div class="tabular">${sel.weapon.reloadSec}s → <strong>${preview.reloadSec}s</strong></div></div>
+        <div><span class="small muted">Crit</span><div class="tabular">${Math.round(sel.weapon.critChance * 100)}% → <strong>${Math.round(preview.critChance * 100)}%</strong></div></div>
+      </div>` : '<div class="small muted">Extract a matching part chip in the <strong>Extract Parts</strong> tab to preview a Tinker upgrade.</div>';
+
+    bodyHtml = `
+      <div class="cards-grid">
+        <div class="skill-node">
+          <h4 class="panel-title">1. Select Weapon &amp; Slot</h4>
+          <select id="tinker-weapon-select" class="select-ctrl" aria-label="Weapon to tinker">
+            ${options.map((o, idx) => `<option value="${idx}" ${sel === o ? 'selected' : ''}>${escapeHtml(o.label)} [${o.weapon.tinkersUsed}/${o.weapon.maxTinkers}]</option>`).join('')}
+          </select>
+          <select id="tinker-slot-select" class="select-ctrl" aria-label="Part slot to tinker">
+            ${PART_SLOT_ORDER.map((s) => `<option value="${s}" ${tinkerSlot === s ? 'selected' : ''}>Slot: ${s.toUpperCase()}</option>`).join('')}
+            <option value="licensed" ${tinkerSlot === 'licensed' ? 'selected' : ''}>Slot: LICENSED PART</option>
+          </select>
+          <select id="tinker-chip-select" class="select-ctrl" aria-label="Replacement part chip">
+            ${chipList.length === 0 ? '<option value="">No chips for this slot</option>' : chipList.map((c) => `<option value="${c.id}" ${tinkerChipId === c.id ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
+          </select>
+          <div class="small muted">Deterministic limit: <strong>Purple = 2 Tinkers</strong>, <strong>Legendary = 1 Tinker</strong>, <strong>Replica = 0</strong>. Zero bricking.</div>
+          <button type="button" class="btn btn-primary" id="btn-apply-tinker" ${sel && preview && !sel.weapon.isReplica && sel.weapon.tinkersUsed < sel.weapon.maxTinkers && state.cash >= fee ? '' : 'disabled'}>
+            Apply Tinker ($${fmtNum(fee)})
+          </button>
+        </div>
+        <div>
+          ${sel ? renderWeaponCardHtml(sel.weapon) : '<div class="small muted">No weapon selected.</div>'}
+        </div>
+      </div>
+      <div style="margin-top:12px;">${diffHtml}</div>
+    `;
+  } else if (gunsmithTab === 'extract') {
+    const lootWeapons = state.lostLoot.filter((i) => i.kind === 'weapon');
+    const chipsSummary = [
+      ...Object.entries(state.licensedChips).filter(([, c]) => c > 0).map(([id, c]) => `<span class="mat-pill cat">${escapeHtml(LICENSED_PARTS[id].label)} <strong>×${c}</strong></span>`),
+      ...Object.entries(state.partChips).filter(([, c]) => c > 0).map(([k, c]) => {
+        const [s, p] = k.split(':');
+        return `<span class="mat-pill">${escapeHtml(findPartDef(s, p).name)} (${s}) <strong>×${c}</strong></span>`;
+      }),
+    ].join('');
+
+    bodyHtml = `
+      <div class="small muted" style="margin-bottom:8px;">Destroys the weapon in Lost Loot to recover 1 chosen part (or its Licensed Part) as a stackable Chip.</div>
+      <div class="materials-row" style="margin-bottom:12px;">${chipsSummary || '<span class="small muted">No chips extracted yet.</span>'}</div>
+      <div class="loadout-grid">
+        ${lootWeapons.length === 0 ? '<div class="small muted">No weapons in Lost Loot to extract from.</div>' : lootWeapons.map((w) => {
+          const partBtns = PART_SLOT_ORDER.map((s) => `<button type="button" class="btn btn-sm" data-extract-id="${w.id}" data-extract-slot="${s}">${escapeHtml(findPartDef(s, w.parts[s]).name)}</button>`).join('');
+          const licBtn = w.licensedPart ? `<button type="button" class="btn btn-sm btn-teal" data-extract-id="${w.id}" data-extract-slot="licensed">★ ${escapeHtml(LICENSED_PARTS[w.licensedPart].short)}</button>` : '';
+          return renderWeaponCardHtml(w, { actionsHtml: `${licBtn}${partBtns}` });
+        }).join('')}
+      </div>
+    `;
+  } else if (gunsmithTab === 'forge') {
+    bodyHtml = `
+      <div class="materials-row" style="margin-bottom:12px;">
+        <div class="mat-pill">Scrap Alloy <strong>${fmtNum(state.materials.scrapAlloy)}</strong></div>
+        <div class="mat-pill">Hardened Alloy <strong>${fmtNum(state.materials.hardenedAlloy)}</strong></div>
+        <div class="mat-pill">Eridian Alloy <strong>${fmtNum(state.materials.eridianAlloy)}</strong></div>
+        <div class="mat-pill cat">Salvage Parts <strong>${fmtNum(state.salvageParts)}</strong></div>
+      </div>
+      <div class="cards-grid">
+        ${FORGE_RECIPES.map((r) => {
+          const ok = gsLv >= r.levelReq && (state.materials[r.alloy] || 0) >= r.qty && state.salvageParts >= r.parts;
+          return `
+            <div class="skill-node">
+              <div class="zone-top"><span class="zone-name">${escapeHtml(r.name)}</span><span class="zone-lvl">GS Lv ${r.levelReq}</span></div>
+              <div class="small muted">Cost: <strong>${r.qty} ${escapeHtml(MATERIAL_LABELS[r.alloy] || r.alloy)}</strong> + <strong>${r.parts} Salvage Parts</strong></div>
+              <div class="small muted">Min Rarity: <strong>${RARITIES[r.guaranteedMinRarity].label}</strong> (Forged max: Epic)</div>
+              <button type="button" class="btn btn-primary" data-forge-id="${r.id}" ${ok ? '' : 'disabled'}>Forge Frame</button>
+            </div>`;
+        }).join('')}
+      </div>
+    `;
+  } else {
+    // Vault Codex
+    const replicaCost = 350 + levelFromXp(state.skills.combat.xp) * 40;
+    bodyHtml = `
+      <div class="small muted" style="margin-bottom:12px;">Discovering a Legendary logs it permanently. You can Digistruct a level-matched <strong>Replica (85% dmg, 0 Tinker Slots)</strong> to test builds without replacing live boss drops.</div>
+      <div class="cards-grid">
+        ${LEGENDARY_SPECS.map((spec) => {
+          const entry = state.codex[spec.id];
+          const unlocked = Boolean(entry);
+          return `
+            <div class="weapon-card" style="--rarity-color:${unlocked ? '#ff9624' : '#3a404a'}">
+              <div class="wc-header">
+                <div>
+                  <div class="wc-title" style="color:${unlocked ? '#ff9624' : '#858f9f'}">${unlocked ? escapeHtml(spec.name) : 'Undiscovered Legendary'}</div>
+                  <div class="wc-sub">${escapeHtml(spec.sourceLabel)}</div>
+                </div>
+                <span class="chip">${unlocked ? `Found ×${entry.count}` : 'Locked'}</span>
+              </div>
+              <div class="wc-effect">${unlocked ? escapeHtml(spec.effectSummary) : `Hint: ${escapeHtml(spec.manufacturer.toUpperCase())} ${escapeHtml(spec.type)} (${escapeHtml(spec.element)})`}</div>
+              ${unlocked ? `<div class="wc-redtext">"${escapeHtml(spec.redText)}"</div>` : ''}
+              ${unlocked ? `<button type="button" class="btn btn-sm btn-teal" data-replica-id="${spec.id}" ${state.cash >= replicaCost ? '' : 'disabled'}>Digistruct Replica ($${fmtNum(replicaCost)})</button>` : ''}
+            </div>`;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  $('main-content').innerHTML = `
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">Gunsmithing Lv ${gsLv}</h3>
+        <div class="subtab-strip">
+          <button type="button" class="btn btn-sm ${gunsmithTab === 'tinker' ? 'btn-active' : ''}" data-gs-tab="tinker">Tinker Bench</button>
+          <button type="button" class="btn btn-sm ${gunsmithTab === 'extract' ? 'btn-active' : ''}" data-gs-tab="extract">Extract Parts</button>
+          <button type="button" class="btn btn-sm ${gunsmithTab === 'forge' ? 'btn-active' : ''}" data-gs-tab="forge">Forge Frames</button>
+          <button type="button" class="btn btn-sm ${gunsmithTab === 'codex' ? 'btn-active' : ''}" data-gs-tab="codex">Vault Codex (${Object.keys(state.codex).length}/${LEGENDARY_SPECS.length})</button>
+        </div>
+      </div>
+      ${bodyHtml}
+    </section>
+  `;
+
+  for (const btn of document.querySelectorAll('[data-gs-tab]')) {
+    btn.addEventListener('click', () => {
+      gunsmithTab = btn.dataset.gsTab;
+      renderGunsmithView();
+    });
+  }
+
+  const wSel = $('tinker-weapon-select');
+  if (wSel) {
+    const opts = getAvailableWeaponsForTinker();
+    wSel.addEventListener('change', () => {
+      const picked = opts[Number(wSel.value)];
+      if (picked) tinkerTarget = picked.ref;
+      renderGunsmithView();
+    });
+  }
+  $('tinker-slot-select')?.addEventListener('change', (e) => {
+    tinkerSlot = e.target.value;
+    tinkerChipId = '';
+    renderGunsmithView();
+  });
+  $('tinker-chip-select')?.addEventListener('change', (e) => {
+    tinkerChipId = e.target.value;
+    renderGunsmithView();
+  });
+  $('btn-apply-tinker')?.addEventListener('click', () => {
+    const opts = getAvailableWeaponsForTinker();
+    const sel = getSelectedTinkerEntry(opts);
+    if (!sel) return;
+    const res = tinkerWeapon(state, sel.ref, tinkerSlot, tinkerChipId);
+    if (res.ok) {
+      showToast(`Tinkered ${res.weapon.name}! (${res.weapon.tinkersUsed}/${res.weapon.maxTinkers})`);
+      renderSidebar();
+      renderGunsmithView();
+    } else {
+      showToast(res.error);
+    }
+  });
+
+  for (const btn of document.querySelectorAll('[data-extract-id]')) {
+    btn.addEventListener('click', () => {
+      const res = extractWeaponPart(state, btn.dataset.extractId, btn.dataset.extractSlot);
+      if (res.ok) {
+        showToast(`Extracted Chip: ${res.label}`);
+        renderSidebar();
+        renderGunsmithView();
+      } else {
+        showToast(res.error);
+      }
+    });
+  }
+
+  for (const btn of document.querySelectorAll('[data-forge-id]')) {
+    btn.addEventListener('click', () => {
+      const res = forgeWeapon(state, btn.dataset.forgeId);
+      if (res.ok) {
+        showToast(`Forged ${res.item.name} → Lost Loot!`);
+        renderSidebar();
+        renderGunsmithView();
+      } else {
+        showToast(res.error);
+      }
+    });
+  }
+
+  for (const btn of document.querySelectorAll('[data-replica-id]')) {
+    btn.addEventListener('click', () => {
+      const res = digistructReplica(state, btn.dataset.replicaId);
+      if (res.ok) {
+        showToast(`Digistructed ${res.item.name} → Lost Loot!`);
+        renderSidebar();
+        renderGunsmithView();
+      } else {
+        showToast(res.error);
+      }
+    });
+  }
+}
+
+// --- Chem-Lab View ---
+
+function renderChemLabView() {
+  const chemLv = levelFromXp(state.skills.chemlab.xp);
+  const curRep = getRepKitTier(state);
+  const nextRep = REP_KIT_TIERS[curRep.tier] || null;
+
+  const vatsHtml = state.chemLab.bioVats.map((vat, i) => `
+    <div class="skill-node">
+      <div class="zone-top">
+        <span class="zone-name">Bio-Vat #${i + 1}</span>
+        <span class="zone-lvl">${vat.active ? (vat.usingSpore ? 'Spore Boost (3×)' : 'Ambient (1×)') : 'Locked'}</span>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span>Growth Cycle (${BIO_VAT_CONFIG.growSec}s, runs passively!)</span><span class="tabular" id="vat-txt-${i}">${Math.round(vat.progressSec)}/${BIO_VAT_CONFIG.growSec}s</span></div>
+        <div class="bar-track thin"><div class="bar-fill safe" id="vat-bar-${i}" style="width:${Math.min(100, (vat.progressSec / BIO_VAT_CONFIG.growSec) * 100).toFixed(1)}%"></div></div>
+      </div>
+      ${vat.active ? `<button type="button" class="btn btn-sm btn-teal" data-plant-vat="${i}" ${vat.usingSpore || state.materials.alienSpores <= 0 ? 'disabled' : ''}>${vat.usingSpore ? 'Spore Planted' : 'Plant Alien Spore (3× Yield)'}</button>` : ''}
+    </div>
+  `).join('');
+
+  $('main-content').innerHTML = `
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">Chem-Lab Lv ${chemLv} — Passive Bio-Vats &amp; Rep Kits</h3>
+        <div class="materials-row">
+          <div class="mat-pill">Bio-Reagents <strong id="mat-bioReagents">${fmtNum(state.materials.bioReagents)}</strong></div>
+          <div class="mat-pill cat">Alien Spores <strong id="mat-alienSpores">${fmtNum(state.materials.alienSpores)}</strong></div>
+        </div>
+      </div>
+      <div class="cards-grid">${vatsHtml}</div>
+      <label class="small muted" style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer;">
+        <input type="checkbox" id="vat-auto-replant" ${state.chemLab.autoReplantSpores ? 'checked' : ''} />
+        Auto-replant Alien Spores into finished Bio-Vats
+      </label>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">Rep Kit Permanent Upgrade (No Food Starvation!)</h3>
+        <span class="chip">Tier ${curRep.tier} / ${REP_KIT_TIERS.length}</span>
+      </div>
+      <div class="skill-node">
+        <div class="zone-name">${escapeHtml(curRep.name)}</div>
+        <div class="small muted">Heals <strong>${Math.round(curRep.healPct * 100)}% Max HP</strong> · <strong>${curRep.cooldownSec}s CD</strong> · <strong>${curRep.maxCharges} charges</strong> · <strong>+${Math.round(curRep.bonusDr * 100)}% DR</strong></div>
+        ${nextRep ? `
+          <div class="small" style="margin-top:4px;">Next: <strong>${escapeHtml(nextRep.name)}</strong> (${Math.round(nextRep.healPct * 100)}% heal, ${nextRep.cooldownSec}s CD, ${nextRep.maxCharges} charges, +${Math.round(nextRep.bonusDr * 100)}% DR)</div>
+          <button type="button" class="btn btn-primary" id="btn-upgrade-repkit" ${state.materials.bioReagents >= nextRep.costBio && state.cash >= nextRep.costCash ? '' : 'disabled'}>
+            Upgrade (${nextRep.costBio} Bio-Reagents, $${fmtNum(nextRep.costCash)})
+          </button>` : '<div class="small" style="color:var(--status-safe);font-weight:800;">Max Tier Reached</div>'}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">Optional Boss Stims</h3>
+        <span class="small muted">Burst buffs for Foreman Kragg &amp; Mayhem pushes</span>
+      </div>
+      <div class="cards-grid">
+        ${STIMS.map((stim) => {
+          const owned = state.stimsOwned[stim.id] || 0;
+          const activeSec = stim.id === 'adrenaline' ? state.activeStims.adrenalineSec : state.activeStims.aegisSec;
+          return `
+            <div class="skill-node">
+              <div class="zone-top"><span class="zone-name">${escapeHtml(stim.name)}</span><span class="zone-lvl tabular">Owned: ${owned}</span></div>
+              <div class="small muted">${escapeHtml(stim.effect)}</div>
+              <div class="small muted tabular" id="stim-active-${stim.id}">${activeSec > 0 ? `Active: ${Math.ceil(activeSec)}s` : 'Inactive'}</div>
+              <div class="controls-row">
+                <button type="button" class="btn btn-sm btn-teal" data-craft-stim="${stim.id}" ${state.materials.bioReagents >= stim.costBio && state.cash >= stim.costCash ? '' : 'disabled'}>Craft (${stim.costBio} Bio, $${stim.costCash})</button>
+                <button type="button" class="btn btn-sm btn-primary" data-use-stim="${stim.id}" ${owned > 0 ? '' : 'disabled'}>Activate</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    </section>
+  `;
+
+  $('vat-auto-replant')?.addEventListener('change', (e) => {
+    state.chemLab.autoReplantSpores = e.target.checked;
+  });
+  for (const btn of document.querySelectorAll('[data-plant-vat]')) {
+    btn.addEventListener('click', () => {
+      const res = plantBioVat(state, Number(btn.dataset.plantVat));
+      if (res.ok) renderChemLabView();
+    });
+  }
+  $('btn-upgrade-repkit')?.addEventListener('click', () => {
+    const res = upgradeRepKit(state);
+    if (res.ok) {
+      showToast(`Rep Kit upgraded to ${res.tier.name}!`);
+      renderSidebar();
+      renderChemLabView();
+    } else showToast(res.error);
+  });
+  for (const btn of document.querySelectorAll('[data-craft-stim]')) {
+    btn.addEventListener('click', () => {
+      const res = craftStim(state, btn.dataset.craftStim);
+      if (res.ok) { showToast('Stim crafted'); renderSidebar(); renderChemLabView(); }
+      else showToast(res.error);
+    });
+  }
+  for (const btn of document.querySelectorAll('[data-use-stim]')) {
+    btn.addEventListener('click', () => {
+      const res = useStim(state, btn.dataset.useStim);
+      if (res.ok) { showToast('Stim active!'); renderChemLabView(); }
+    });
+  }
+}
+
+function renderView() {
+  renderSidebar();
+  if (currentView === 'scavenging') renderScavengingView();
+  else if (currentView === 'loot') renderLootView();
+  else if (currentView === 'gunsmith') renderGunsmithView();
+  else if (currentView === 'chemlab') renderChemLabView();
+  else renderCombatView();
+}
+
+function switchView(view) {
+  if (view === 'gunsmith' && !state.unlocks.gunsmith) return;
+  if (view === 'chemlab' && !state.unlocks.chemLab) return;
+  currentView = view;
+  renderView();
+}
+
+// Fast 100ms DOM patcher (never replaces focused selects/inputs!)
+function updateLiveMetrics() {
+  $('wallet-cash').textContent = `$${fmtNum(state.cash)}`;
+  $('wallet-parts').textContent = fmtNum(state.salvageParts);
+
+  // Sync badge counters smoothly
+  const lootMeta = $('meta-loot');
+  if (lootMeta) {
+    lootMeta.textContent = `${state.lostLoot.length}/${LOST_LOOT_CAP}`;
+    lootMeta.classList.toggle('alert', state.lostLoot.some((i) => i.rarity === 'legendary'));
+  }
+
+  if (currentView === 'scavenging') {
+    const scav = state.skills.scavenging;
+    const node = SCAVENGING_NODE_BY_ID[scav.activeNodeId] || SCAVENGING_NODES[0];
+    const pool = getMasteryPoolBonus(state);
+    const hasLead = state.materials.salvageLeads > 0;
+    const interval = Math.max(0.8, node.intervalSec * pool.intervalMult * (hasLead ? 0.5 : 1));
+    const pct = Math.min(100, (scav.progressSec / interval) * 100);
+    const bar = $('scav-node-prog-bar');
+    const txt = $('scav-node-prog-txt');
+    if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+    if (txt) txt.textContent = `${Math.round(pct)}%`;
+    for (const k of ['scrapAlloy', 'hardenedAlloy', 'eridianAlloy', 'salvageLeads']) {
+      const el = $(`mat-${k}`);
+      if (el) el.textContent = fmtNum(state.materials[k]);
+    }
+    return;
+  }
+
+  if (currentView === 'chemlab') {
+    state.chemLab.bioVats.forEach((vat, i) => {
+      const bar = $(`vat-bar-${i}`);
+      const txt = $(`vat-txt-${i}`);
+      if (bar) bar.style.width = `${Math.min(100, (vat.progressSec / BIO_VAT_CONFIG.growSec) * 100).toFixed(1)}%`;
+      if (txt) txt.textContent = `${Math.round(vat.progressSec)}/${BIO_VAT_CONFIG.growSec}s`;
+    });
+    const bioEl = $('mat-bioReagents');
+    const spEl = $('mat-alienSpores');
+    if (bioEl) bioEl.textContent = fmtNum(state.materials.bioReagents);
+    if (spEl) spEl.textContent = fmtNum(state.materials.alienSpores);
+    const ad = $('stim-active-adrenaline');
+    const ae = $('stim-active-aegis');
+    if (ad) ad.textContent = state.activeStims.adrenalineSec > 0 ? `Active: ${Math.ceil(state.activeStims.adrenalineSec)}s` : 'Inactive';
+    if (ae) ae.textContent = state.activeStims.aegisSec > 0 ? `Active: ${Math.ceil(state.activeStims.aegisSec)}s` : 'Inactive';
+    return;
+  }
+
+  if (currentView !== 'combat') return;
+
+  const c = state.combat;
+  const maxHp = getPlayerMaxHp(state);
+  const shd = getEquippedShieldStats(state);
+  const combatLv = levelFromXp(state.skills.combat.xp);
+  const prevXp = xpForLevel(combatLv);
+  const nextXp = xpForLevel(combatLv + 1);
+  const repTier = getRepKitTier(state);
+
+  const pLv = $('player-lv-inline');
+  if (!pLv) return;
+  pLv.textContent = `Lv ${combatLv}`;
+  $('player-shield-txt').textContent = `${Math.round(c.playerShield)} / ${shd.capacity}`;
+  $('player-shield-bar').style.width = `${Math.min(100, (c.playerShield / Math.max(1, shd.capacity)) * 100).toFixed(1)}%`;
+  $('player-hp-txt').textContent = `${Math.round(c.playerHp)} / ${maxHp}`;
+  $('player-hp-bar').style.width = `${Math.min(100, (c.playerHp / Math.max(1, maxHp)) * 100).toFixed(1)}%`;
+
+  $('combat-xp-txt').textContent = `${fmtNum(state.skills.combat.xp - prevXp)} / ${fmtNum(Math.max(1, nextXp - prevXp))}`;
+  $('combat-xp-bar').style.width = `${Math.min(100, ((state.skills.combat.xp - prevXp) / Math.max(1, nextXp - prevXp)) * 100).toFixed(1)}%`;
+
+  const w = state.loadout[c.activeSlot];
+  if (w) {
+    if (c.swapRemainingSec > 0) {
+      $('cadence-label').textContent = `Swapping → ${w.name}`;
+      $('cadence-txt').textContent = `${c.swapRemainingSec.toFixed(1)}s`;
+      $('cadence-bar').style.width = `${Math.max(0, (1 - c.swapRemainingSec / Math.max(0.1, w.swapSec)) * 100).toFixed(1)}%`;
+    } else if (c.reloadRemainingSec > 0) {
+      $('cadence-label').textContent = `Reloading ${w.name}...`;
+      $('cadence-txt').textContent = `${c.reloadRemainingSec.toFixed(1)}s`;
+      $('cadence-bar').style.width = `${Math.max(0, (1 - c.reloadRemainingSec / Math.max(0.2, w.reloadSec)) * 100).toFixed(1)}%`;
+    } else {
+      $('cadence-label').textContent = `Mag — ${w.name}`;
+      $('cadence-txt').textContent = `${c.magAmmo} / ${w.magSize}`;
+      $('cadence-bar').style.width = `${Math.max(0, (c.magAmmo / Math.max(1, w.magSize)) * 100).toFixed(1)}%`;
+    }
+  }
+
+  const skillBtn = $('btn-action-skill');
+  if (skillBtn) {
+    if (c.actionSkillActiveSec > 0) {
+      skillBtn.textContent = `ACTIVE (${c.actionSkillActiveSec.toFixed(1)}s)`;
+      skillBtn.disabled = true;
+    } else if (c.actionSkillCooldownSec > 0) {
+      skillBtn.textContent = `CD ${Math.ceil(c.actionSkillCooldownSec)}s`;
+      skillBtn.disabled = true;
+    } else {
+      skillBtn.textContent = ACTION_SKILL.name;
+      skillBtn.disabled = false;
+    }
+  }
+
+  const repEl = $('repkit-readout');
+  if (repEl) {
+    const cd = c.repKitCharges < repTier.maxCharges && c.repKitCooldownSec > 0 ? ` (${c.repKitCooldownSec.toFixed(1)}s)` : '';
+    repEl.textContent = `${repTier.name}: ${c.repKitCharges}/${repTier.maxCharges}${cd}`;
+  }
+
+  const playerBox = $('player-box');
+  playerBox.classList.toggle('recoil', c.recoilPulse > 0);
+  playerBox.classList.toggle('ffyl-active', c.ffylActiveSec > 0);
+
+  const ffylWrap = $('ffyl-wrap');
+  const ffylCdTxt = $('ffyl-cd-txt');
+  if (c.ffylActiveSec > 0) {
+    ffylWrap.classList.remove('hidden');
+    $('ffyl-txt').textContent = `${c.ffylActiveSec.toFixed(1)}s`;
+    $('ffyl-bar').style.width = `${Math.max(0, (c.ffylActiveSec / FFYL_CONFIG.durationSec) * 100).toFixed(1)}%`;
+    ffylCdTxt.textContent = 'Kill enemy for Second Wind!';
+  } else {
+    ffylWrap.classList.add('hidden');
+    ffylCdTxt.textContent = c.ffylCooldownSec > 0 ? `FFYL Recharging: ${Math.ceil(c.ffylCooldownSec)}s` : 'FFYL Ready (60s CD)';
+  }
+
+  // Enemy updates
+  const e = c.enemy;
+  const enemyBox = $('enemy-box');
+  enemyBox.classList.toggle('detonate', c.detonatePulse > 0);
+  if (e) {
+    $('enemy-name').textContent = e.name;
+    $('enemy-lv').textContent = e.isBoss ? `BOSS Lv ${e.level}` : `Lv ${e.level}`;
+
+    $('enemy-shield-row').classList.toggle('hidden', e.shieldMax <= 0);
+    $('enemy-armor-row').classList.toggle('hidden', e.armorMax <= 0);
+    if (e.shieldMax > 0) {
+      $('enemy-shield-txt').textContent = `${Math.ceil(e.shield)} / ${e.shieldMax}`;
+      $('enemy-shield-bar').style.width = `${Math.max(0, (e.shield / e.shieldMax) * 100).toFixed(1)}%`;
+    }
+    if (e.armorMax > 0) {
+      $('enemy-armor-txt').textContent = `${Math.ceil(e.armor)} / ${e.armorMax}`;
+      $('enemy-armor-bar').style.width = `${Math.max(0, (e.armor / e.armorMax) * 100).toFixed(1)}%`;
+    }
+    $('enemy-flesh-txt').textContent = `${Math.ceil(e.flesh)} / ${e.fleshMax}`;
+    $('enemy-flesh-bar').style.width = `${Math.max(0, (e.flesh / Math.max(1, e.fleshMax)) * 100).toFixed(1)}%`;
+
+    $('enemy-atk-txt').textContent = `${e.atk} dmg (${e.atkTimerSec.toFixed(1)}s)`;
+    $('enemy-atk-bar').style.width = `${Math.min(100, Math.max(0, (1 - e.atkTimerSec / Math.max(0.5, e.atkIntervalSec)) * 100)).toFixed(1)}%`;
+
+    const pills = [];
+    if (e.stickyCount > 0) pills.push(`<span class="chip" style="background:#4b3112;color:#ffca58;">×${e.stickyCount} STICKIES</span>`);
+    const dotGroups = {};
+    for (const d of e.dots) dotGroups[d.element] = (dotGroups[d.element] || 0) + 1;
+    for (const [el, cnt] of Object.entries(dotGroups)) {
+      pills.push(`<span class="chip" style="color:${ELEMENTS[el]?.color || '#fff'};">${ELEMENTS[el]?.short} DoT ×${cnt}</span>`);
+    }
+    $('enemy-status-pills').innerHTML = pills.join('');
+  } else {
+    $('enemy-name').textContent = 'Respawning...';
+    $('enemy-lv').textContent = '—';
+    $('enemy-shield-txt').textContent = '0 / 0';
+    $('enemy-shield-bar').style.width = '0%';
+    $('enemy-armor-txt').textContent = '0 / 0';
+    $('enemy-armor-bar').style.width = '0%';
+    $('enemy-flesh-txt').textContent = '0 / 0';
+    $('enemy-flesh-bar').style.width = '0%';
+    $('enemy-atk-txt').textContent = '—';
+    $('enemy-atk-bar').style.width = '0%';
+    $('enemy-status-pills').innerHTML = '';
+  }
+
+  $('retreat-banner').textContent = c.retreatedNotice || '';
+
+  // DPS breakdown bar
+  const t = state.telemetry;
+  const totalDmg = t.directDmg + t.critDmg + t.dotDmg + t.stickyDmg;
+  if (totalDmg > 0) {
+    const pD = (t.directDmg / totalDmg) * 100;
+    const pC = (t.critDmg / totalDmg) * 100;
+    const pO = (t.dotDmg / totalDmg) * 100;
+    const pS = (t.stickyDmg / totalDmg) * 100;
+    $('seg-direct').style.width = `${pD.toFixed(1)}%`;
+    $('seg-crit').style.width = `${pC.toFixed(1)}%`;
+    $('seg-dot').style.width = `${pO.toFixed(1)}%`;
+    $('seg-sticky').style.width = `${pS.toFixed(1)}%`;
+    $('val-direct').textContent = `${pD.toFixed(0)}%`;
+    $('val-crit').textContent = `${pC.toFixed(0)}%`;
+    $('val-dot').textContent = `${pO.toFixed(0)}%`;
+    $('val-sticky').textContent = `${pS.toFixed(0)}%`;
+  }
+  $('telemetry-total').textContent = `Total kills: ${fmtNum(state.stats.totalKills)} | Second Winds: ${state.stats.secondWinds} | Salvaged: ${fmtNum(state.stats.totalScrapped)}`;
+
+  // Combat log diff check
+  const head = state.combatLog[0]?.text || '';
+  if (state.combatLog.length !== lastLogLen || head !== lastLogHead) {
+    lastLogLen = state.combatLog.length;
+    lastLogHead = head;
+    $('combat-log').innerHTML = state.combatLog
+      .map((entry) => `<div class="log-line ${entry.type}">${escapeHtml(entry.text)}</div>`)
+      .join('');
+  }
+}
+
+function showOfflineModal(summary) {
+  if (!summary) return;
+  const legsBanner = summary.newLegendaries.length > 0
+    ? `<div class="panel" style="background:#382516;border-color:#ff9624;margin-bottom:10px;padding:10px;">
+        <strong style="color:#ff9624;">★ NEW LEGENDARY DISCOVERED:</strong> ${summary.newLegendaries.map(escapeHtml).join(', ')}
+       </div>`
+    : '';
+  const retreatBanner = summary.retreatedEarly
+    ? `<div class="panel" style="background:#3e2020;border-color:#e04747;margin-bottom:10px;padding:10px;">
+        <strong style="color:#ff9c9c;">Retreated Early:</strong> ${escapeHtml(summary.retreatedReason)}
+       </div>`
+    : '';
+
+  const matsList = Object.entries(summary.materialsGained)
+    .map(([k, v]) => `<span class="mat-pill cat">${escapeHtml(MATERIAL_LABELS[k] || k)} <strong>+${fmtNum(v)}</strong></span>`)
+    .join('');
+
+  const topDrops = summary.keptItems.slice(0, 6)
+    .map((item) => `<span class="chip" style="color:${RARITIES[item.rarity]?.color || '#fff'};">${escapeHtml(item.name)} (Lv ${item.level})</span>`)
+    .join('');
+
+  $('offline-body').innerHTML = `
+    ${legsBanner}
+    ${retreatBanner}
+    <div class="small muted" style="margin-bottom:10px;">Simulated <strong>${fmtDuration(summary.elapsedSec)}</strong> of <strong>${escapeHtml(summary.focus.toUpperCase())}</strong> catch-up using the exact Auto-Scrapper pipeline.</div>
+    <div class="modal-summary-grid" style="margin-bottom:12px;">
+      <div class="summary-stat"><span>Kills</span><strong>${fmtNum(summary.kills)}</strong></div>
+      <div class="summary-stat"><span>XP Gained</span><strong>+${fmtNum(summary.xpGained)}</strong></div>
+      <div class="summary-stat"><span>Cash</span><strong>+$${fmtNum(summary.cashGained)}</strong></div>
+      <div class="summary-stat"><span>Salvage Parts</span><strong>+${fmtNum(summary.salvagePartsGained)}</strong></div>
+      <div class="summary-stat"><span>Auto-Scrapped</span><strong>${fmtNum(summary.scrappedCount)}</strong></div>
+      <div class="summary-stat"><span>Kept Drops</span><strong>${fmtNum(summary.keptItems.length)}</strong></div>
+    </div>
+    ${matsList ? `<div class="small muted" style="margin-bottom:6px;font-weight:700;">Materials &amp; Catalysts Gained</div><div class="materials-row" style="margin-bottom:12px;">${matsList}</div>` : ''}
+    ${topDrops ? `<div class="small muted" style="margin-bottom:6px;font-weight:700;">Highlights Added to Lost Loot</div><div class="zone-layers">${topDrops}</div>` : ''}
+  `;
+  $('modal-offline').classList.remove('hidden');
+}
+
+function runSimSkip(seconds) {
+  const summary = simulateOffline(state, seconds);
+  saveState();
+  renderView();
+  showOfflineModal(summary);
+}
+
+// --- Static Global Event Bindings ---
+
+function bindGlobalEvents() {
+  for (const btn of document.querySelectorAll('#nav-list .nav-btn')) {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  }
+
+  $('btn-sim-1h').addEventListener('click', () => runSimSkip(3600));
+  $('btn-sim-8h').addEventListener('click', () => runSimSkip(8 * 3600));
+
+  const closeOffline = () => $('modal-offline').classList.add('hidden');
+  $('btn-close-offline').addEventListener('click', closeOffline);
+  $('btn-offline-continue').addEventListener('click', closeOffline);
+  $('btn-offline-open-loot').addEventListener('click', () => {
+    closeOffline();
+    switchView('loot');
+  });
+
+  $('btn-save-modal').addEventListener('click', () => {
+    pendingResetConfirm = false;
+    $('btn-reset-save').textContent = 'Reset Save';
+    $('save-json-area').value = serializeState(state);
+    $('modal-save').classList.remove('hidden');
+  });
+  $('btn-close-save').addEventListener('click', () => $('modal-save').classList.add('hidden'));
+  $('btn-export-save').addEventListener('click', () => {
+    $('save-json-area').value = serializeState(state);
+    showToast('Export refreshed');
+  });
+  $('btn-copy-save').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('save-json-area').value);
+      showToast('Save JSON copied');
+    } catch {
+      $('save-json-area').select();
+      showToast('Selected — press Ctrl/Cmd+C');
+    }
+  });
+  $('btn-import-save').addEventListener('click', () => {
+    const parsed = deserializeState($('save-json-area').value);
+    if (!parsed) {
+      showToast('Invalid save JSON');
+      return;
+    }
+    state = parsed;
+    saveState();
+    $('modal-save').classList.add('hidden');
+    renderView();
+    showToast('Save imported!');
+  });
+  $('btn-reset-save').addEventListener('click', () => {
+    if (!pendingResetConfirm) {
+      pendingResetConfirm = true;
+      $('btn-reset-save').textContent = 'Confirm Wipe?';
+      return;
+    }
+    pendingResetConfirm = false;
+    $('btn-reset-save').textContent = 'Reset Save';
+    state = createInitialState();
+    saveState();
+    currentView = 'combat';
+    $('modal-save').classList.add('hidden');
+    renderView();
+    showToast('Fresh run started');
+  });
+}
+
+// --- Boot & Main 100ms Tick Loop ---
+
+bindGlobalEvents();
+renderView();
+if (state.lastOfflineSummary && state.lastOfflineSummary.elapsedSec >= 60) {
+  showOfflineModal(state.lastOfflineSummary);
+}
+
+let activeSlotSnapshot = state.combat.activeSlot;
+setInterval(() => {
+  stepTick(state, TICK_MS);
+
+  const unlockSig = getUnlockSig();
+  const lootSig = getLootSig();
+  const killsChanged = state.stats.totalKills !== lastRenderedKills;
+  const slotChanged = state.combat.activeSlot !== activeSlotSnapshot;
+
+  if (unlockSig !== lastRenderedUnlockSig) {
+    lastRenderedUnlockSig = unlockSig;
+    renderView();
+    return;
+  }
+
+  if (slotChanged) {
+    activeSlotSnapshot = state.combat.activeSlot;
+    if (currentView === 'combat') {
+      const cards = document.querySelectorAll('.loadout-grid .weapon-card');
+      cards.forEach((el, idx) => el.classList.toggle('active-slot', idx === activeSlotSnapshot));
+    }
+  }
+
+  if (killsChanged || lootSig !== lastRenderedLootSig) {
+    lastRenderedKills = state.stats.totalKills;
+    lastRenderedLootSig = lootSig;
+    renderSidebar();
+    // Refresh Can I Idle zone counts only when safe (keeps focus stable on Loot/Gunsmith)
+    if (currentView === 'combat') {
+      for (const z of ZONES) {
+        const card = $(`zone-select-${z.id}`);
+        if (card) {
+          const cnt = card.querySelector('.small.tabular.muted');
+          if (cnt) cnt.textContent = `Kills: ${fmtNum(state.zoneKills[z.id] || 0)}`;
+        }
+      }
+      const idle = computeCanIIdle(state);
+      const badge = $('idle-status-badge');
+      if (badge) {
+        badge.className = `idle-badge ${idle.status === 'SAFE' ? 'safe' : idle.status === 'RISKY' ? 'risky' : 'unsafe'}`;
+        badge.textContent = idle.status === 'SAFE' ? '100% SAFE' : idle.status === 'RISKY' ? 'FFYL-DEPENDENT' : 'UNSAFE';
+        $('idle-reason').textContent = idle.reason;
+        $('idle-kills').textContent = fmtNum(idle.estKillsPerHr);
+        $('idle-xp').textContent = fmtNum(idle.estXpPerHr);
+        $('idle-cash').textContent = `$${fmtNum(idle.estCashPerHr)}`;
+        $('idle-ttk').textContent = `${idle.avgTtkSec}s`;
+      }
+    }
+  }
+
+  updateLiveMetrics();
+}, TICK_MS);
+
+setInterval(saveState, 5000);
+
+})();
+
+</script>
+</body>
+</html>

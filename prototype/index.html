@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vault Idle — Borderlands × Melvor Idle Prototype</title>
+  <meta name="description" content="Playable vertical-slice prototype combining Borderlands procedural guns, manufacturer gimmicks, and elemental layering with Melvor Idle's deterministic tick loop." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23131518'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f0a500' stroke-width='3'/%3E%3Cpath d='M16 7l5 15-5-4-5 4z' fill='%23f0a500'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand-block">
+        <div>
+          <div class="brand-kicker">Vertical Slice v0.2</div>
+          <h1 class="brand-title">VAULT IDLE</h1>
+        </div>
+        <span class="zone-lvl tabular" id="sidebar-combat-lv">LV 1</span>
+      </div>
+
+      <div class="wallet-strip">
+        <div class="wallet-cell">
+          <span class="wallet-label">Cash</span>
+          <span class="wallet-value tabular" id="wallet-cash">$60</span>
+        </div>
+        <div class="wallet-cell">
+          <span class="wallet-label">Salvage</span>
+          <span class="wallet-value teal tabular" id="wallet-parts">4</span>
+        </div>
+      </div>
+
+      <div class="focus-banner">
+        <span class="label">Active Focus</span>
+        <span class="value" id="active-focus-label">Combat — Dustbowl</span>
+      </div>
+
+      <nav class="nav-list" id="nav-list">
+        <button type="button" class="nav-btn active" id="nav-combat" data-view="combat">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+            Combat
+          </span>
+          <span class="nav-meta" id="meta-combat">Lv 1</span>
+        </button>
+
+        <button type="button" class="nav-btn" id="nav-scavenging" data-view="scavenging">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4l6 6-8 8-6-6 8-8zM3 21l5-5"/></svg>
+            Scavenging
+          </span>
+          <span class="nav-meta" id="meta-scavenging">Lv 1</span>
+        </button>
+
+        <button type="button" class="nav-btn" id="nav-loot" data-view="loot">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16v12H4zM8 7V4h8v3M4 12h16"/></svg>
+            Lost Loot
+          </span>
+          <span class="nav-meta" id="meta-loot">0/24</span>
+        </button>
+
+        <button type="button" class="nav-btn hidden" id="nav-gunsmith" data-view="gunsmith">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2-2 2.6-2.6z"/></svg>
+            Gunsmithing
+          </span>
+          <span class="nav-meta" id="meta-gunsmith">Lv 1</span>
+        </button>
+
+        <button type="button" class="nav-btn hidden" id="nav-chemlab" data-view="chemlab">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
+            Chem-Lab
+          </span>
+          <span class="nav-meta" id="meta-chemlab">Lv 1</span>
+        </button>
+      </nav>
+
+      <div class="next-unlock" id="next-unlock-box">
+        <strong>Next Unlock</strong>
+        <span id="next-unlock-text">8 Dustbowl kills or Combat Lv 3 → Relay Yard, Slot 2 &amp; Gunsmithing</span>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h2 class="view-title" id="view-heading">Combat Arena</h2>
+          <span class="save-badge" id="save-status">Auto-saved</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-teal" id="btn-sim-1h" title="Simulate 1 hour of offline catch-up">+1h Sim</button>
+          <button type="button" class="btn btn-primary" id="btn-sim-8h" title="Simulate 8 hours of offline catch-up">+8h Sim</button>
+          <button type="button" class="btn" id="btn-save-modal">Save / Reset</button>
+        </div>
+      </header>
+
+      <main class="content-pad" id="main-content">
+        <!-- Populated by ui.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Offline Summary Modal -->
+  <div class="modal-backdrop hidden" id="modal-offline" role="dialog" aria-modal="true" aria-labelledby="offline-title">
+    <div class="modal-card">
+      <div class="panel-head" style="margin-bottom: 0;">
+        <h3 class="view-title" id="offline-title">Lost Loot Machine — Catch-Up Report</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-offline">Close</button>
+      </div>
+      <div id="offline-body"></div>
+      <div class="controls-row" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-teal" id="btn-offline-open-loot">Inspect Lost Loot</button>
+        <button type="button" class="btn btn-primary" id="btn-offline-continue">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save / Export / Reset Modal -->
+  <div class="modal-backdrop hidden" id="modal-save" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+    <div class="modal-card">
+      <div class="panel-head" style="margin-bottom: 0;">
+        <h3 class="view-title" id="save-modal-title">Save Data &amp; Prototype Controls</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-save">Close</button>
+      </div>
+      <div class="small muted">Progress auto-saves locally every 5 seconds. Export JSON to back up a test run or import a save string.</div>
+      <textarea class="save-textarea" id="save-json-area" aria-label="Save JSON"></textarea>
+      <div class="controls-row" style="justify-content: space-between;">
+        <div class="controls-row">
+          <button type="button" class="btn" id="btn-export-save">Refresh Export</button>
+          <button type="button" class="btn btn-teal" id="btn-copy-save">Copy JSON</button>
+          <button type="button" class="btn btn-primary" id="btn-import-save">Import JSON</button>
+        </div>
+        <button type="button" class="btn btn-danger" id="btn-reset-save">Reset Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/ui.js"></script>
+</body>
+</html>

@@ -90,3 +90,18 @@ Accepted structural decisions established during the V1 → V2 design audit. Whe
   - Implement **Fight For Your Life (FFYL)** as a deterministic cooldown safety net (e.g., once per 60s, lethal damage triggers 6s of +50% fire rate; a kill triggers Second Wind) and label every zone's **"Can I Idle?"** readout as `100% Safe`, `FFYL-Dependent (Risky)`, or `Unsafe`.
   - Use a **1 Primary Focus + 1–2 unlockable Autonomous Drone Extractors** action model (extractors run at ~25–35% passive efficiency alongside Combat).
 - **Rationale:** Automatic campaign scaling erases progression feel; chaotic RNG revives break player trust overnight; and pure 1-action locking risks starving players of loot combat during long gathering sessions—while low-rate passive extractors preserve the strategic value of dedicated skilling runs.
+
+---
+
+## DDR-009: Zero-Dependency HTML/CSS/JS Vertical Slice & Headless 100ms Tick Engine
+
+- **Status:** Accepted (Save 002 — resolves `OQ-005`)
+- **Principle / Precedent:** Rapid core-loop validation with zero build-tool friction, plus deterministic offline/live parity (`DDR-001`, `DDR-006`, `DDR-008`).
+- **Decision:** Build the MVP vertical slice in `prototype/` using **Vanilla HTML, CSS, and ESM JavaScript** with strict module separation:
+  - `src/data.js` — pure data definitions (zero DOM).
+  - `src/engine.js` — pure deterministic 100ms tick engine, procedural gun/shield generator, Auto-Scrapper, hybrid offline catch-up simulator, and Gunsmith/Chem-Lab actions (zero DOM, injectable RNG).
+  - `src/ui.js` + `styles.css` + `index.html` — cel-shaded dark industrial UI that separates fast 100ms bar/metric patches from structural panel renders so inputs never lose focus.
+  - `build-standalone.mjs` — zero-dependency Node bundler emitting a single self-contained `prototype/standalone.html` with zero external CDN requests (compatible with offline browser play and strict artifact CSP).
+  - `test/engine.test.mjs` — built-in `node:test` verification suite covering combat math, gimmicks, Auto-Swap, FFYL, Auto-Scrapper, Tinker caps, Bio-Vats, and 8-hour offline simulation performance.
+- **Rationale:** Eliminates bundler/framework overhead while keeping simulation logic cleanly decoupled, unit-testable in Node.js, and instantly playable as a single HTML file anywhere.
+

@@ -35,6 +35,6 @@ Unresolved design, identity, and technical decisions waiting to be finalized in 
 
 ## OQ-005: Prototype Tech Stack & Architecture
 
-- **Question:** Which web stack and state/simulation architecture should we use when starting the playable vertical slice in [04-mvp-vertical-slice.md](design/04-mvp-vertical-slice.md)?
-- **Key Requirements:** Clean headless deterministic 100ms tick engine (reusable between live browser play and offline catch-up simulation), strongly typed item/part generation tables, versioned save-state serialization (`localStorage` + export/import JSON), zero backend required for MVP.
-- **Target Resolution:** When moving from design saves to prototype scaffolding.
+- **Status:** Resolved in Save 002 → [DDR-009](DECISIONS.md#ddr-009-zero-dependency-htmlcssjs-vertical-slice--headless-100ms-tick-engine).
+- **Outcome:** Zero-dependency Vanilla HTML/CSS/ESM JavaScript under `prototype/` with a pure headless 100ms tick engine, `node:test` suite, and self-contained `prototype/standalone.html` bundler.
+
