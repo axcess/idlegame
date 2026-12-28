@@ -3,62 +3,131 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Oakridge Prep — School Management Idle</title>
+  <title>Oakridge Prep — Cozy School Management Idle</title>
   <meta name="description" content="Cozy Melvor-inspired high school management idle game: guide named students from Freshman to Senior year, hire quirky faculty, discover program synergies, and build a permanent Alumni Hall." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23f8f6f0' stroke='%231e5631' stroke-width='2.5'/%3E%3Cpath d='M16 7l10 5-10 5-10-5 10-5zm-6 8.5V21c0 2 3 3.5 6 3.5s6-1.5 6-3.5v-5.5' fill='none' stroke='%231e5631' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23fbf7f0' stroke='%23d97736' stroke-width='2.2'/%3E%3Cpath d='M16 7.5l9.5 4.8L16 17 6.5 12.3 16 7.5zm-5.5 8v5.2c0 1.8 2.6 3.2 5.5 3.2s5.5-1.4 5.5-3.2v-5.2' fill='none' stroke='%232c241d' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/src/ui/styles.css" />
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
   <div class="page">
-    <header class="almanac-header">
-      <div class="brand-group">
-        <h1>Oakridge Prep</h1>
-        <span class="calendar-pill mono" id="hdr-calendar">Year 1 · Fall Term · W1 D1</span>
+    <!-- Floating School Website Pill Navigation -->
+    <header class="floating-nav">
+      <div class="brand-lockup">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3 2 8l10 5 10-5-10-5Z" />
+            <path d="M6 10.5v5.5c0 1.8 2.7 3 6 3s6-1.2 6-3v-5.5" />
+          </svg>
+        </span>
+        <span class="brand-name">Oakridge Prep</span>
       </div>
 
-      <div class="metrics-strip mono">
-        <span>Funds <strong id="hdr-funds">$450</strong></span>
-        <span>Reputation <strong id="hdr-rep">5</strong></span>
-        <span>Lesson Plans <strong id="hdr-plans">12</strong></span>
-        <span>Alumni <strong id="hdr-grads">0</strong></span>
-      </div>
+      <nav class="view-pills" id="view-pills" aria-label="Campus sections">
+        <button type="button" class="pill-tab active" data-view="all">All Campus</button>
+        <button type="button" class="pill-tab" data-view="academics">Academics</button>
+        <button type="button" class="pill-tab" data-view="people">Students &amp; Faculty</button>
+        <button type="button" class="pill-tab" data-view="alumni">Alumni Hall</button>
+      </nav>
 
-      <div class="header-actions">
-        <button type="button" class="btn" id="btn-pause">Pause</button>
-        <button type="button" class="btn" id="btn-sim-term" title="Simulate 1 full Term (15 minutes of cozy progress)">+1 Term</button>
-        <button type="button" class="btn btn-primary" id="btn-sim-year" title="Simulate 1 full Academic Year (1 hour, includes Graduation)">+1 Year</button>
-        <button type="button" class="btn btn-quiet" id="btn-reset">Reset</button>
+      <div class="nav-actions">
+        <button type="button" class="btn btn-soft" id="btn-pause">Pause</button>
+        <button type="button" class="btn btn-soft" id="btn-sim-term" title="Simulate 1 full Term (15 minutes of cozy progress)">+1 Term</button>
+        <button type="button" class="btn btn-cta" id="btn-sim-year" title="Simulate 1 full Academic Year (1 hour, includes Graduation)">+1 Year</button>
+        <button type="button" class="btn btn-ghost" id="btn-reset" title="Start a fresh academy">Reset</button>
       </div>
     </header>
 
-    <div class="day-bar-wrap">
-      <div class="day-bar-label">
-        <span id="term-note">New Freshman enrollment &amp; club signups</span>
-        <span class="mono" id="day-progress-txt">Day 1 / 5</span>
-      </div>
-      <div class="track thin"><div class="fill fill-forest" id="day-progress-bar"></div></div>
-    </div>
-
+    <!-- Offline / Fast-Forward Notice -->
     <div class="notice-bar hidden" id="offline-banner" role="status" aria-live="polite">
       <span id="offline-banner-text"></span>
       <button type="button" class="btn-link" id="btn-dismiss-offline">Dismiss</button>
     </div>
 
-    <main class="layout">
-      <!-- Left Column: Principal's Desk, Programs, Faculty, Chronicle -->
-      <section class="col-left">
-        <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">Principal's Focus</h2>
-            <span class="meta">1 Active Duty · Classes run continuously</span>
+    <!-- Cozy School Website Hero + Warm Ambient Dial -->
+    <section class="hero-card">
+      <div class="hero-copy">
+        <div class="hero-badge">
+          <span class="badge-dot"></span>
+          <span class="mono" id="hdr-calendar">Year 1 · Fall Term · W1 D1</span>
+        </div>
+        <h1 class="hero-title">
+          A Cozy Place to <span class="accent-word">Learn</span> &amp; <span class="accent-warm">Grow.</span>
+        </h1>
+        <p class="hero-sub" id="term-note">New Freshman enrollment &amp; club signups</p>
+
+        <div class="metrics-grid">
+          <div class="metric-chip">
+            <span class="metric-label">Academy Funds</span>
+            <strong class="metric-val mono" id="hdr-funds">$450</strong>
           </div>
-          <div class="dept-grid" id="dept-grid"></div>
+          <div class="metric-chip">
+            <span class="metric-label">Reputation</span>
+            <strong class="metric-val mono" id="hdr-rep">5</strong>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-label">Lesson Plans</span>
+            <strong class="metric-val mono" id="hdr-plans">12</strong>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-label">Alumni</span>
+            <strong class="metric-val mono" id="hdr-grads">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visuals">
+        <!-- Tactile Warm Progress Dial (inspired by Cozy Candle Glow Ring) -->
+        <div class="dial-widget">
+          <svg class="dial-svg" viewBox="0 0 140 140" aria-hidden="true">
+            <defs>
+              <linearGradient id="warmArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#f4c76b" />
+                <stop offset="55%" stop-color="#e59342" />
+                <stop offset="100%" stop-color="#c9653b" />
+              </linearGradient>
+            </defs>
+            <circle class="dial-track" cx="70" cy="70" r="54" />
+            <circle class="dial-arc" id="day-dial-arc" cx="70" cy="70" r="54" stroke="url(#warmArcGrad)" />
+          </svg>
+          <div class="dial-center">
+            <span class="dial-eyebrow">School Day</span>
+            <strong class="dial-pct mono" id="day-pct-txt">0%</strong>
+            <span class="dial-sub mono" id="day-progress-txt">Day 1 / 5</span>
+          </div>
+          <div class="dial-footer">
+            <span class="dial-focus-pill" id="hero-focus-label">Curriculum Design</span>
+          </div>
+          <!-- Hidden linear fallback bar kept for compatibility -->
+          <div class="sr-only"><div id="day-progress-bar"></div></div>
         </div>
 
-        <div class="card">
+        <!-- 2x2 Pastel Student Portrait Mosaic (inspired by Modern School Hero) -->
+        <div class="hero-mosaic" id="hero-mosaic" aria-label="Enrolled students quick select"></div>
+      </div>
+    </section>
+
+    <!-- Principal's Focus — 4-Column "Our Program" Style Tactile Cards -->
+    <section class="section-block" data-section="academics">
+      <div class="section-head centered">
+        <h2 class="section-title">Principal's Focus</h2>
+        <p class="section-desc">Choose 1 active duty for your desk while hired faculty run daily classes continuously.</p>
+      </div>
+      <div class="dept-grid" id="dept-grid"></div>
+    </section>
+
+    <!-- Main Two-Column Cozy Workspace -->
+    <main class="workspace-grid">
+      <!-- Left Column: Campus Programs, Faculty, Chronicle -->
+      <div class="col-stack">
+        <section class="cozy-card" data-section="academics">
           <div class="card-head">
-            <h2 class="card-title">Campus Programs &amp; Synergies</h2>
-            <span class="meta mono" id="synergy-count">1 / 4 Discovered</span>
+            <div>
+              <h3 class="card-title">Campus Programs &amp; Synergies</h3>
+              <p class="card-sub">Pair an Academic Track with an After-School Club to spark campus-wide synergies.</p>
+            </div>
+            <span class="soft-badge mono" id="synergy-count">1 / 4 Discovered</span>
           </div>
           <div class="program-row">
             <label class="field">
@@ -71,46 +140,55 @@
             </label>
           </div>
           <div class="synergy-box" id="synergy-box"></div>
-        </div>
+        </section>
 
-        <div class="card">
+        <section class="cozy-card" data-section="people">
           <div class="card-head">
-            <h2 class="card-title">Faculty &amp; Interviews</h2>
-            <span class="meta mono" id="faculty-count">1 / 3 Hired</span>
+            <div>
+              <h3 class="card-title">Faculty &amp; Interviews</h3>
+              <p class="card-sub">Hire passionate teachers to boost daily learning and campus morale.</p>
+            </div>
+            <span class="soft-badge mono" id="faculty-count">1 / 3 Hired</span>
           </div>
           <div class="faculty-list" id="faculty-hired"></div>
-          <hr class="hairline" />
-          <div class="subhead">Available Candidates</div>
+          <div class="divider-label"><span>Available Candidates</span></div>
           <div class="faculty-list" id="faculty-candidates"></div>
-        </div>
+        </section>
 
-        <div class="card">
+        <section class="cozy-card" data-section="academics">
           <div class="card-head">
-            <h2 class="card-title">School Chronicle</h2>
-            <span class="meta">Terms, Synergies &amp; Graduations</span>
+            <div>
+              <h3 class="card-title">School Chronicle</h3>
+              <p class="card-sub">Milestones, term reports, discoveries, and graduation highlights.</p>
+            </div>
           </div>
           <div class="journal-log" id="journal-log"></div>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <!-- Right Column: Student Cohort & Alumni Hall -->
-      <aside class="col-right">
-        <div class="card">
+      <!-- Right Column: Enrolled Cohort & Alumni Hall -->
+      <aside class="col-stack">
+        <section class="cozy-card" data-section="people">
           <div class="card-head">
-            <h2 class="card-title">Enrolled Cohort</h2>
-            <span class="meta">Freshman → Senior</span>
+            <div>
+              <h3 class="card-title">Enrolled Cohort</h3>
+              <p class="card-sub">Guide each student from Freshman year through Senior Placement Exams.</p>
+            </div>
+            <span class="soft-badge">Freshman → Senior</span>
           </div>
           <div class="student-list" id="student-list"></div>
-        </div>
+        </section>
 
-        <div class="card">
+        <section class="cozy-card" data-section="alumni">
           <div class="card-head">
-            <h2 class="card-title">Alumni Hall</h2>
-            <span class="meta mono" id="alumni-count">0 / 12 Careers</span>
+            <div>
+              <h3 class="card-title">Alumni Hall</h3>
+              <p class="card-sub">Every unique Senior career permanently endows future Oakridge classes.</p>
+            </div>
+            <span class="soft-badge mono" id="alumni-count">0 / 12 Careers</span>
           </div>
-          <div class="meta" style="margin-bottom:10px;">Every unique career a Senior graduates into permanently endows future classes.</div>
           <div class="alumni-list" id="alumni-list"></div>
-        </div>
+        </section>
       </aside>
     </main>
   </div>
