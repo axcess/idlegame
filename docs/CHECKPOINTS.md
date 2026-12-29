@@ -12,6 +12,7 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
 | **004** | `save/004-archive-kolvak-pivot-school` | 2026-12-28 | Archived **Kolvak Idle** Ring 1 MVP into `archive/kolvak-idle/` and cleared root for school-management idle pivot |
 | **005** | `save/005-oakridge-prep-mvp` | 2026-12-28 | Built **Oakridge Prep** Ring 1 MVP (Principal Focus, cozy 4-term calendar, Program Synergies, Faculty, Alumni Hall) |
 | **006** | `save/006-cozy-campus-ui` | 2026-12-28 | Redesigned UI into Cozy Campus & Warm Tactile aesthetic (floating pill nav, circular glow dial, pastel student mosaic, 4-column icon cards) |
+| **007** | `save/007-archive-oakridge-fresh-start` | 2026-12-29 | Archived **Oakridge Prep** into `archive/oakridge-prep/` and cleared repository root for a fresh start |
 
 ---
 
@@ -116,3 +117,17 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
   - **Floating Pill Navigation:** Frosted white pill bar with brand crest, interactive campus view filter tabs (`All Campus`, `Academics`, `Students & Faculty`, `Alumni Hall`), and rounded action controls.
   - **Cozy Hero + Warm Glow Dial:** Sunlit linen/cream hero banner with live circular SVG School Day progress ring (honey-to-terracotta arc), metric chips, and clickable 2×2 pastel student portrait mosaic to select the advised student.
   - **4-Column Principal's Focus:** Centered icon-ring cards with thin-stroke SVG emblems, warm amber active glow, and tactile toggle pills.
+
+---
+
+## Save 007 — `save/007-archive-oakridge-fresh-start`
+
+- **Date:** 2026-12-29
+- **Commit Message:** `save(007): archive Oakridge Prep and clear repository root for a fresh start`
+- **Status:** Clean repository root ready for a new project; entire **Oakridge Prep** codebase and docs preserved intact in `archive/oakridge-prep/`.
+
+### What Changed
+
+- Archived **Oakridge Prep** (`AGENTS.md`, `index.html`, `package.json`, `package-lock.json`, `vite.config.js`, `src/`, `tests/`, `docs/{ROADMAP,STATE,TRAPS}.md`) into `archive/oakridge-prep/`.
+- Removed untracked build/install directories (`dist/`, `node_modules/`) from root.
+- Reset `README.md` and updated `archive/README.md` for a clean fresh start.
