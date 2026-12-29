@@ -13,6 +13,7 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
 | **005** | `save/005-oakridge-prep-mvp` | 2026-12-28 | Built **Oakridge Prep** Ring 1 MVP (Principal Focus, cozy 4-term calendar, Program Synergies, Faculty, Alumni Hall) |
 | **006** | `save/006-cozy-campus-ui` | 2026-12-28 | Redesigned UI into Cozy Campus & Warm Tactile aesthetic (floating pill nav, circular glow dial, pastel student mosaic, 4-column icon cards) |
 | **007** | `save/007-archive-oakridge-fresh-start` | 2026-12-29 | Archived **Oakridge Prep** into `archive/oakridge-prep/` and cleared repository root for a fresh start |
+| **008** | `save/008-oozepark-ring1-mvp` | 2026-12-29 | Built **Oozepark** Ring 1 MVP (illustrated SVG slimes & habitats, behavioral Gel synergies, DQM generational synthesis, DinoPark ticket pricing, SAO Patron Commissions) |
 
 ---
 
@@ -131,3 +132,18 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
 - Archived **Oakridge Prep** (`AGENTS.md`, `index.html`, `package.json`, `package-lock.json`, `vite.config.js`, `src/`, `tests/`, `docs/{ROADMAP,STATE,TRAPS}.md`) into `archive/oakridge-prep/`.
 - Removed untracked build/install directories (`dist/`, `node_modules/`) from root.
 - Reset `README.md` and updated `archive/README.md` for a clean fresh start.
+
+---
+
+## Save 008 — `save/008-oozepark-ring1-mvp`
+
+- **Date:** 2026-12-29
+- **Commit Message:** `save(008): build Oozepark Ring 1 MVP with procedural SVG slimes and illustrated habitats`
+- **Status:** Ring 1 MVP complete, verified with 5/5 Vitest tests, Vite production build, and live headless browser visual + interaction check (zero console errors).
+
+### What Was Built
+
+- **Pure `/src/data/`:** `config.js`, `slimes.js` (4 wild + 4 hybrid species, Pedigree Combos, behavioral Gel Bodies, floating Cores, Temperaments, Rarities, 6 Red-Text Mutations), `biomes.js`, `habitats.js`, `patrons.js` (8 Named Patron Commissions + Visitor Thought Bubbles), `duties.js` (3 Melvor Focus duties).
+- **Deterministic `/src/sim/`:** `prng.js` (Mulberry32), `generator.js` (modular generator, Maturity, Synthesis Preview, DQM `Gen N+1` fusion), `park.js` (behavioral enclosure synergies, Ticket Price elasticity, cozy escapes, Park Hour economy), `state.js` (actions, save/load, clamped 12h offline catch-up).
+- **Graphics & Cozy UI (`/src/ui/`):** `slimeSvg.js` (procedural illustrated SVG slimes reflecting all 5 modular layers), `habitatSvg.js` (storybook habitat backdrops + Fence Lv 1–3 art), `styles.css`, `render.js`, `src/main.js`, `index.html`.
+- **Tests & Docs:** `tests/sim.test.js` (5/5 passing), `AGENTS.md`, `docs/DESIGN_BLUEPRINT.md` (v2), `docs/ROADMAP.md`, `docs/STATE.md`, `docs/TRAPS.md`.

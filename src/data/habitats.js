@@ -1,0 +1,62 @@
+// DinoPark Tycoon-inspired multi-slot Sanctuary Enclosures.
+
+export const HABITATS = [
+  {
+    id: 'meadow',
+    name: 'Sunlit Meadow',
+    unlockedByDefault: true,
+    unlockCost: 0,
+    reqRenown: 0,
+    baseUpkeep: 5,
+    baseSlots: 2,
+    maxSlots: 3,
+    slotUpgradeCost: 140,
+    fenceUpgradeCosts: [0, 90, 220], // Lv 1 -> 2, Lv 2 -> 3
+    preferredLabel: 'Mossback, Terrarium, Lotus Pond, Dewdrop',
+    blurb: 'Soft clover lawn with warm sunlit stones and wildflower borders.',
+  },
+  {
+    id: 'tidepool',
+    name: 'Tidepool Cove',
+    unlockedByDefault: true,
+    unlockCost: 0,
+    reqRenown: 0,
+    baseUpkeep: 6,
+    baseSlots: 2,
+    maxSlots: 3,
+    slotUpgradeCost: 160,
+    fenceUpgradeCosts: [0, 100, 240],
+    preferredLabel: 'Dewdrop, Lotus Pond, Steamcore',
+    blurb: 'Shallow turquoise tidepools with smooth river pebbles and gentle ripples.',
+  },
+  {
+    id: 'geothermal',
+    name: 'Geothermal Springs',
+    unlockedByDefault: false,
+    unlockCost: 160,
+    reqRenown: 15,
+    baseUpkeep: 10,
+    baseSlots: 2,
+    maxSlots: 3,
+    slotUpgradeCost: 220,
+    fenceUpgradeCosts: [0, 130, 300],
+    preferredLabel: 'Ember, Steamcore, Magma Glass',
+    blurb: 'Steaming mineral baths framed by cedar boardwalks and warm basalt.',
+  },
+  {
+    id: 'cavern',
+    name: 'Crystal Cavern',
+    unlockedByDefault: false,
+    unlockCost: 260,
+    reqRenown: 45,
+    baseUpkeep: 12,
+    baseSlots: 2,
+    maxSlots: 3,
+    slotUpgradeCost: 280,
+    fenceUpgradeCosts: [0, 160, 340],
+    preferredLabel: 'Pebble, Terrarium, Magma Glass',
+    blurb: 'Quiet sunlit crystal alcove with glowing quartz pillars and lanterns.',
+  },
+];
+
+export const HABITAT_BY_ID = Object.fromEntries(HABITATS.map((h) => [h.id, h]));
