@@ -16,6 +16,7 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
 | **008** | `save/008-oozepark-ring1-mvp` | 2026-12-29 | Built **Oozepark** Ring 1 MVP (illustrated SVG slimes & habitats, behavioral Gel synergies, DQM generational synthesis, DinoPark ticket pricing, SAO Patron Commissions) |
 | **009** | `save/009-isometric-park-diorama` | 2026-12-29 | Added live 60fps isometric *DinoPark / Zoo Tycoon* park diorama (`parkCanvas.js`) with fenced pens, strolling visitors, central slime fountain, Gift Shop & Ticket Booth |
 | **010** | `save/010-handcrafted-game-ui-menu` | 2026-12-29 | Rebuilt UI/UX into a handcrafted game shell with storybook Title Screen, In-Game Menu (Save/Export/Import/Reset), inline Rename modal, compact HUD, and 5 folder-style game tabs |
+| **011** | `save/011-pixel-art-edition` | 2026-12-29 | Converted entire visual layer to crisp 16-bit pixel art (16×16 pixel slimes, 90×28 pixel habitats, 384×156 pixelated isometric park canvas, hard-bordered retro UI chrome) |
 
 ---
 
@@ -180,3 +181,18 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
   - **Storybook Title Screen:** Sits over the live running isometric park with 3 illustrated slime mascots, `Continue Sanctuary` (with save summary), `New Sanctuary`, and collapsible 4-card `Field Guide`.
   - **In-Game Menu (`Menu` / `Esc`) & Inline Rename Modal:** Resume, Save Now, Export/Import portable JSON save code, Return to Title, 2-click confirmed Reset, and inline Strain Naming (zero browser `window.prompt` popups).
   - **Compact Game HUD + Folder-Style Tabs:** Tactile beveled game buttons, parchment/walnut palette, mini circular Active Duty dial in HUD, centerpiece isometric park with overlaid visitor speech bubble & profit pill, and 5 folder tabs (`Enclosures`, `Keeper Duties`, `Synthesis Pen`, `Slime Roster`, `Patrons & Codex`).
+
+---
+
+## Save 011 — `save/011-pixel-art-edition`
+
+- **Date:** 2026-12-29
+- **Commit Message:** `save(011): convert Oozepark graphics and UI chrome to crisp 16-bit pixel art`
+- **Status:** Verified with 5/5 Vitest tests, Vite build, and live headless browser visual inspection (zero console errors).
+
+### What Changed
+
+- **16×16 Pixel-Art Slimes (`src/ui/slimeSvg.js`):** Crisp integer pixel-grid sprites (`shape-rendering="crispEdges"`) with 1px dark outlines, pixel species crowns, pixel Gel textures, pixel floating Cores, pixel Temperament expressions, and 2-frame stepped idle bounce.
+- **Pixel Habitat Backdrops (`src/ui/habitatSvg.js`):** 90×28 pixel-grid storybook scenery with stepped pixel Fence Lv 1–3 rails.
+- **384×156 Pixelated Isometric Park (`src/ui/parkCanvas.js`):** Low-res pixel buffer scaled with `image-rendering: pixelated`, pixel-speckled grass, pixel fenced enclosures, golden pixel slime fountain, terracotta Gift Shop & cobalt Ticket Booth, and outlined strolling pixel visitors.
+- **Retro 16-Bit UI Chrome (`src/ui/styles.css`):** Hard pixel borders, stepped drop shadows, beveled click-down pixel buttons, and crisp folder tabs.

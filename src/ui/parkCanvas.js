@@ -1,32 +1,34 @@
-// Live Isometric Park Overview Canvas for Oozepark.
-// Inspired by MECC's DinoPark Tycoon (1993) and Zoo Tycoon: Dinosaur Digs.
-// Pure UI visualizer: reads state, renders 60fps isometric pens, fences, slimes,
-// fountain, ticket booth, and strolling visitors; dispatches click callbacks.
+// Crisp Low-Res Pixel-Art Isometric Park Diorama for Oozepark.
+// Renders onto a fixed 384x156 pixel buffer scaled with image-rendering: pixelated
+// for authentic 1993 DinoPark Tycoon / Kairosoft / GBA pixel-art charm.
 
 import { SPECIES_BY_ID, RARITY_BY_ID } from '../data/slimes.js';
 import { HABITAT_BY_ID } from '../data/habitats.js';
 import { evaluateParkEconomy } from '../sim/park.js';
 
-// Isometric projection helpers (2:1 classic tycoon diamond ratio)
-const TILE_W = 48;
-const TILE_H = 24;
+const PIXEL_W = 384;
+const PIXEL_H = 156;
+const TILE_W = 20;
+const TILE_H = 10;
+const ORIGIN_X = 192;
+const ORIGIN_Y = 14;
 
-function isoToScreen(gx, gy, originX, originY) {
+function isoToPx(gx, gy) {
   return {
-    x: originX + (gx - gy) * (TILE_W / 2),
-    y: originY + (gx + gy) * (TILE_H / 2),
+    x: Math.round(ORIGIN_X + (gx - gy) * (TILE_W / 2)),
+    y: Math.round(ORIGIN_Y + (gx + gy) * (TILE_H / 2)),
   };
 }
 
-function screenToIso(sx, sy, originX, originY) {
-  const dx = sx - originX;
-  const dy = sy - originY;
-  const gx = (dx / (TILE_W / 2) + dy / (TILE_H / 2)) / 2;
-  const gy = (dy / (TILE_H / 2) - dx / (TILE_W / 2)) / 2;
-  return { gx, gy };
+function pxToIso(sx, sy) {
+  const dx = sx - ORIGIN_X;
+  const dy = sy - ORIGIN_Y;
+  return {
+    gx: (dx / (TILE_W / 2) + dy / (TILE_H / 2)) / 2,
+    gy: (dy / (TILE_H / 2) - dx / (TILE_W / 2)) / 2,
+  };
 }
 
-// 4 Isometric Enclosures arranged around a central plaza (14x14 park grid)
 const PEN_LAYOUT = [
   { id: 'meadow', x: 1, y: 1, w: 5, h: 4 },
   { id: 'tidepool', x: 8, y: 1, w: 5, h: 4 },
@@ -34,26 +36,25 @@ const PEN_LAYOUT = [
   { id: 'cavern', x: 8, y: 7, w: 5, h: 4 },
 ];
 
-// Visitor walking loop waypoints around the central plaza & walkways
 const PATH_LOOP = [
-  { x: 6.5, y: 12.2 },
-  { x: 6.5, y: 6.2 },
+  { x: 6.5, y: 12.1 },
+  { x: 6.5, y: 6.1 },
   { x: 1.8, y: 5.8 },
   { x: 6.5, y: 5.8 },
   { x: 6.5, y: 1.6 },
   { x: 7.5, y: 5.8 },
   { x: 12.2, y: 5.8 },
-  { x: 7.5, y: 6.2 },
+  { x: 7.5, y: 6.1 },
   { x: 7.5, y: 11.4 },
 ];
 
-const VISITOR_COLORS = ['#e86452', '#3c78d8', '#f2b84b', '#8e63ce', '#3fa370', '#e882b4', '#4ca6b8'];
+const VISITOR_COLORS = ['#d94e41', '#3468c4', '#e8a832', '#8254bf', '#2f915e', '#d96ca2', '#3a91a3'];
 
-function drawDiamond(ctx, gx, gy, gw, gh, ox, oy, fill, stroke = null, lineWidth = 1) {
-  const p0 = isoToScreen(gx, gy, ox, oy);
-  const p1 = isoToScreen(gx + gw, gy, ox, oy);
-  const p2 = isoToScreen(gx + gw, gy + gh, ox, oy);
-  const p3 = isoToScreen(gx, gy + gh, ox, oy);
+function drawDiamond(ctx, gx, gy, gw, gh, fill, stroke = null) {
+  const p0 = isoToPx(gx, gy);
+  const p1 = isoToPx(gx + gw, gy);
+  const p2 = isoToPx(gx + gw, gy + gh);
+  const p3 = isoToPx(gx, gy + gh);
 
   ctx.beginPath();
   ctx.moveTo(p0.x, p0.y);
@@ -68,15 +69,15 @@ function drawDiamond(ctx, gx, gy, gw, gh, ox, oy, fill, stroke = null, lineWidth
   }
   if (stroke) {
     ctx.strokeStyle = stroke;
-    ctx.lineWidth = lineWidth;
+    ctx.lineWidth = 1;
     ctx.stroke();
   }
 }
 
-function drawFenceWall(ctx, x1, y1, x2, y2, ox, oy, fenceLevel) {
-  const p1 = isoToScreen(x1, y1, ox, oy);
-  const p2 = isoToScreen(x2, y2, ox, oy);
-  const h = fenceLevel >= 3 ? 17 : fenceLevel === 2 ? 14 : 10;
+function drawPixelFenceWall(ctx, x1, y1, x2, y2, fenceLevel) {
+  const p1 = isoToPx(x1, y1);
+  const p2 = isoToPx(x2, y2);
+  const h = fenceLevel >= 3 ? 8 : fenceLevel === 2 ? 6 : 5;
 
   ctx.beginPath();
   ctx.moveTo(p1.x, p1.y);
@@ -86,316 +87,236 @@ function drawFenceWall(ctx, x1, y1, x2, y2, ox, oy, fenceLevel) {
   ctx.closePath();
 
   if (fenceLevel >= 3) {
-    ctx.fillStyle = 'rgba(220, 245, 255, 0.45)';
+    ctx.fillStyle = 'rgba(204, 240, 255, 0.52)';
     ctx.fill();
-    ctx.strokeStyle = '#c98a2c';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#c4831f';
+    ctx.lineWidth = 1;
     ctx.stroke();
   } else if (fenceLevel === 2) {
-    ctx.fillStyle = 'rgba(255, 252, 245, 0.72)';
+    ctx.fillStyle = 'rgba(255, 252, 244, 0.8)';
     ctx.fill();
-    ctx.strokeStyle = '#b9ad99';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#a69883';
+    ctx.lineWidth = 1;
     ctx.stroke();
   } else {
-    ctx.fillStyle = 'rgba(184, 138, 90, 0.58)';
+    ctx.fillStyle = 'rgba(176, 126, 76, 0.68)';
     ctx.fill();
-    ctx.strokeStyle = '#8f6237';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#7a4f28';
+    ctx.lineWidth = 1;
     ctx.stroke();
   }
 
-  // Fence posts along the edge
+  // Crisp 1px pixel fence posts
   const steps = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1)));
-  ctx.strokeStyle = fenceLevel >= 3 ? '#b3761b' : fenceLevel === 2 ? '#9e9280' : '#7a512a';
-  ctx.lineWidth = 2;
+  ctx.fillStyle = fenceLevel >= 3 ? '#a66a12' : fenceLevel === 2 ? '#8f816d' : '#66401e';
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;
-    const px = p1.x + (p2.x - p1.x) * t;
-    const py = p1.y + (p2.y - p1.y) * t;
-    ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.lineTo(px, py - h - 1);
-    ctx.stroke();
+    const px = Math.round(p1.x + (p2.x - p1.x) * t);
+    const py = Math.round(p1.y + (p2.y - p1.y) * t);
+    ctx.fillRect(px, py - h - 1, 1, h + 1);
   }
 }
 
-function drawHabitatDecor(ctx, pen, ox, oy, timeSec) {
+function drawPixelDecor(ctx, pen, timeSec) {
   const cx = pen.x + pen.w / 2;
   const cy = pen.y + pen.h / 2;
 
   if (pen.id === 'meadow') {
-    // Little pond + wildflowers + cozy shade tree
-    const pond = isoToScreen(pen.x + 1.4, pen.y + 1.4, ox, oy);
-    ctx.fillStyle = '#8dd6ec';
-    ctx.beginPath();
-    ctx.ellipse(pond.x, pond.y, 18, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    // Pixel pond
+    const pond = isoToPx(pen.x + 1.5, pen.y + 1.5);
+    ctx.fillStyle = '#7ccde8';
+    ctx.fillRect(pond.x - 8, pond.y - 3, 16, 6);
+    ctx.fillRect(pond.x - 6, pond.y - 4, 12, 8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(pond.x - 4, pond.y - 2, 3, 1);
 
-    // Tree in back corner
-    const tree = isoToScreen(pen.x + 4.1, pen.y + 0.9, ox, oy);
-    ctx.fillStyle = '#8c6239';
-    ctx.fillRect(tree.x - 2.5, tree.y - 14, 5, 14);
-    ctx.fillStyle = '#4e9e5c';
-    ctx.beginPath();
-    ctx.arc(tree.x, tree.y - 18, 12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#73c47d';
-    ctx.beginPath();
-    ctx.arc(tree.x - 3, tree.y - 21, 7, 0, Math.PI * 2);
-    ctx.fill();
+    // Pixel tree in back corner
+    const tree = isoToPx(pen.x + 4.1, pen.y + 1.0);
+    ctx.fillStyle = '#78502d';
+    ctx.fillRect(tree.x - 1, tree.y - 6, 2, 6);
+    ctx.fillStyle = '#3b8747';
+    ctx.fillRect(tree.x - 5, tree.y - 12, 10, 6);
+    ctx.fillRect(tree.x - 4, tree.y - 14, 8, 2);
+    ctx.fillStyle = '#62b86c';
+    ctx.fillRect(tree.x - 3, tree.y - 13, 5, 3);
 
-    // Wildflower dots
-    const dots = [
-      [pen.x + 0.9, pen.y + 3.1, '#ff8fab'],
-      [pen.x + 3.6, pen.y + 3.2, '#ffd859'],
-      [pen.x + 2.7, pen.y + 0.9, '#ffffff'],
+    // Pixel wildflowers
+    const flowers = [
+      [pen.x + 1.0, pen.y + 3.2, '#ff8fab'],
+      [pen.x + 3.6, pen.y + 3.2, '#ffe066'],
+      [pen.x + 2.8, pen.y + 0.9, '#ffffff'],
     ];
-    for (const [fx, fy, col] of dots) {
-      const p = isoToScreen(fx, fy, ox, oy);
+    for (const [fx, fy, col] of flowers) {
+      const fp = isoToPx(fx, fy);
       ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(fp.x, fp.y, 2, 2);
     }
   } else if (pen.id === 'tidepool') {
-    // Shimmering turquoise tidepool + river stones
-    const pool = isoToScreen(cx, cy, ox, oy);
-    ctx.fillStyle = '#6ecae3';
-    ctx.beginPath();
-    ctx.ellipse(pool.x, pool.y, 38, 18, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const ripple = 1 + Math.sin(timeSec * 2.2) * 0.06;
-    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.ellipse(pool.x, pool.y, 24 * ripple, 10 * ripple, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    const pool = isoToPx(cx, cy);
+    ctx.fillStyle = '#67c3df';
+    ctx.fillRect(pool.x - 16, pool.y - 5, 32, 10);
+    ctx.fillRect(pool.x - 12, pool.y - 7, 24, 14);
+    const shimmer = Math.floor(timeSec * 2) % 2;
+    ctx.fillStyle = '#d9f6ff';
+    ctx.fillRect(pool.x - 8 + shimmer * 2, pool.y - 2, 6, 1);
+    ctx.fillRect(pool.x + 2 - shimmer * 2, pool.y + 2, 7, 1);
 
-    const rock = isoToScreen(pen.x + 1.1, pen.y + 1.2, ox, oy);
-    ctx.fillStyle = '#c4b8a6';
-    ctx.beginPath();
-    ctx.ellipse(rock.x, rock.y, 10, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const rock = isoToPx(pen.x + 1.2, pen.y + 1.2);
+    ctx.fillStyle = '#b5a793';
+    ctx.fillRect(rock.x - 4, rock.y - 2, 8, 4);
+    ctx.fillStyle = '#d9ccb8';
+    ctx.fillRect(rock.x - 3, rock.y - 3, 6, 2);
   } else if (pen.id === 'geothermal') {
-    // Steaming hot spring + basalt rocks + rising steam puffs
-    const pool = isoToScreen(cx, cy, ox, oy);
-    ctx.fillStyle = '#7cd2d6';
-    ctx.beginPath();
-    ctx.ellipse(pool.x, pool.y, 32, 15, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const pool = isoToPx(cx, cy);
+    ctx.fillStyle = '#73cbd0';
+    ctx.fillRect(pool.x - 13, pool.y - 4, 26, 8);
+    ctx.fillRect(pool.x - 10, pool.y - 6, 20, 12);
 
-    // Basalt mound
-    const mound = isoToScreen(pen.x + 1.2, pen.y + 1.2, ox, oy);
-    ctx.fillStyle = '#8c6957';
-    ctx.beginPath();
-    ctx.moveTo(mound.x - 14, mound.y + 2);
-    ctx.lineTo(mound.x, mound.y - 16);
-    ctx.lineTo(mound.x + 14, mound.y + 2);
-    ctx.closePath();
-    ctx.fill();
+    const rock = isoToPx(pen.x + 1.2, pen.y + 1.2);
+    ctx.fillStyle = '#7d5b49';
+    ctx.fillRect(rock.x - 5, rock.y - 4, 10, 5);
+    ctx.fillRect(rock.x - 3, rock.y - 7, 6, 3);
 
-    // Animated steam puffs
-    for (let i = 0; i < 3; i += 1) {
-      const phase = (timeSec * 0.7 + i * 0.33) % 1;
-      const sx = pool.x - 10 + i * 11 + Math.sin(timeSec * 2 + i) * 3;
-      const sy = pool.y - 6 - phase * 22;
-      ctx.fillStyle = `rgba(255, 255, 255, ${(1 - phase) * 0.55})`;
-      ctx.beginPath();
-      ctx.arc(sx, sy, 4 + phase * 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Rising pixel steam puffs
+    const frame = Math.floor(timeSec * 3) % 6;
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fillRect(pool.x - 5, pool.y - 4 - frame * 2, 3, 2);
+    ctx.fillRect(pool.x + 4, pool.y - 2 - ((frame + 3) % 6) * 2, 3, 2);
   } else {
-    // Crystal Cavern: glowing amethyst & teal quartz clusters
-    const clusters = [
-      [pen.x + 1.2, pen.y + 1.1, '#a993e8', 16],
-      [pen.x + 4.0, pen.y + 1.2, '#79d9d2', 14],
-      [pen.x + 1.1, pen.y + 3.2, '#d39be8', 11],
+    const crystals = [
+      [pen.x + 1.2, pen.y + 1.2, '#9a82de', 8],
+      [pen.x + 4.0, pen.y + 1.2, '#6cd1ca', 7],
+      [pen.x + 1.2, pen.y + 3.1, '#c98be0', 5],
     ];
-    for (const [qx, qy, col, qh] of clusters) {
-      const p = isoToScreen(qx, qy, ox, oy);
+    for (const [qx, qy, col, qh] of crystals) {
+      const p = isoToPx(qx, qy);
       ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(p.x - 6, p.y);
-      ctx.lineTo(p.x, p.y - qh);
-      ctx.lineTo(p.x + 6, p.y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      ctx.fillRect(p.x - 2, p.y - qh, 4, qh);
+      ctx.fillRect(p.x - 1, p.y - qh - 2, 2, 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(p.x - 1, p.y - qh, 1, 2);
     }
   }
 }
 
-function drawCentralFountain(ctx, ox, oy, timeSec) {
-  const c = isoToScreen(7, 6, ox, oy);
-  // Circular stone basin
-  ctx.fillStyle = '#d9d2c5';
-  ctx.beginPath();
-  ctx.ellipse(c.x, c.y + 2, 26, 13, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#6ecae8';
-  ctx.beginPath();
-  ctx.ellipse(c.x, c.y, 21, 10, 0, 0, Math.PI * 2);
-  ctx.fill();
+function drawPixelFountain(ctx, timeSec) {
+  const c = isoToPx(7, 6);
+  ctx.fillStyle = '#bfb6a6';
+  ctx.fillRect(c.x - 11, c.y - 4, 22, 9);
+  ctx.fillRect(c.x - 9, c.y - 5, 18, 11);
+  ctx.fillStyle = '#67c3df';
+  ctx.fillRect(c.x - 9, c.y - 3, 18, 7);
 
-  // Golden Slime Statue in center
-  ctx.fillStyle = '#e5a93b';
-  ctx.beginPath();
-  ctx.arc(c.x, c.y - 6, 9, Math.PI, 0);
-  ctx.lineTo(c.x + 9, c.y + 1);
-  ctx.lineTo(c.x - 9, c.y + 1);
-  ctx.closePath();
-  ctx.fill();
+  // Golden Pixel Slime Statue
+  ctx.fillStyle = '#c4831f';
+  ctx.fillRect(c.x - 4, c.y - 6, 8, 6);
+  ctx.fillStyle = '#f2c14e';
+  ctx.fillRect(c.x - 3, c.y - 7, 6, 5);
 
-  // Animated water arcs
-  const pulse = (timeSec * 3) % 1;
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(c.x, c.y - 11, 5 + pulse * 8, Math.PI * 1.15, Math.PI * 1.85);
-  ctx.stroke();
+  // Animated water sparkle pixels
+  const f = Math.floor(timeSec * 4) % 2;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(c.x - 4 - f, c.y - 9 + f, 1, 1);
+  ctx.fillRect(c.x + 3 + f, c.y - 9 + f, 1, 1);
+  ctx.fillRect(c.x, c.y - 10 + f, 1, 2);
 }
 
-function drawBuilding(ctx, gx, gy, ox, oy, roofColor, wallColor, label) {
-  const p = isoToScreen(gx, gy, ox, oy);
-  // Isometric cozy pavilion / booth
-  ctx.fillStyle = wallColor;
-  ctx.beginPath();
-  ctx.moveTo(p.x - 18, p.y - 2);
-  ctx.lineTo(p.x, p.y + 7);
-  ctx.lineTo(p.x + 18, p.y - 2);
-  ctx.lineTo(p.x + 18, p.y - 16);
-  ctx.lineTo(p.x, p.y - 7);
-  ctx.lineTo(p.x - 18, p.y - 16);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(44,36,29,0.22)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
+function drawPixelBuilding(ctx, gx, gy, roofColor, roofDark, label) {
+  const p = isoToPx(gx, gy);
+  // Crisp pixel cottage / booth
+  ctx.fillStyle = '#4b3b2c';
+  ctx.fillRect(p.x - 10, p.y - 10, 20, 11);
+  ctx.fillStyle = '#faf2e1';
+  ctx.fillRect(p.x - 9, p.y - 9, 18, 9);
+  // Door & window
+  ctx.fillStyle = '#7a5230';
+  ctx.fillRect(p.x - 2, p.y - 5, 4, 5);
+  ctx.fillStyle = '#8ad3eb';
+  ctx.fillRect(p.x + 4, p.y - 7, 3, 3);
+  ctx.fillRect(p.x - 7, p.y - 7, 3, 3);
 
-  // Pitched roof (DinoPark Tycoon terracotta / cobalt style!)
+  // Stepped pixel roof
+  ctx.fillStyle = roofDark;
+  ctx.fillRect(p.x - 11, p.y - 12, 22, 3);
   ctx.fillStyle = roofColor;
-  ctx.beginPath();
-  ctx.moveTo(p.x - 21, p.y - 15);
-  ctx.lineTo(p.x, p.y - 28);
-  ctx.lineTo(p.x + 21, p.y - 15);
-  ctx.lineTo(p.x, p.y - 5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(44,36,29,0.25)';
-  ctx.stroke();
+  ctx.fillRect(p.x - 9, p.y - 15, 18, 4);
+  ctx.fillRect(p.x - 6, p.y - 17, 12, 2);
 
   if (label) {
-    ctx.font = '700 9.5px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = '#2b2118';
+    ctx.font = 'bold 6px monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#2c241d';
-    ctx.fillText(label, p.x, p.y + 18);
+    ctx.fillText(label, p.x, p.y + 7);
   }
 }
 
-function drawIsoSlime(ctx, sx, sy, slime, timeSec, phaseOffset) {
+function drawPixelSlime(ctx, sx, sy, slime, timeSec, phase) {
   const sp = SPECIES_BY_ID[slime.speciesId] || SPECIES_BY_ID.dewdrop;
   const rar = RARITY_BY_ID[slime.rarityId] || RARITY_BY_ID.common;
-  const hop = Math.abs(Math.sin(timeSec * 2.6 + phaseOffset)) * 5.5;
-  const squish = 1 + Math.sin(timeSec * 5.2 + phaseOffset) * 0.04;
+  const hop = Math.round(Math.abs(Math.sin(timeSec * 2.8 + phase)) * 3);
+  const x = Math.round(sx);
+  const y = Math.round(sy);
+  const by = y - hop;
 
-  // Ground shadow
-  ctx.fillStyle = 'rgba(44, 36, 29, 0.22)';
-  ctx.beginPath();
-  ctx.ellipse(sx, sy + 2, 11 - hop * 0.3, 5 - hop * 0.15, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // 1px contact shadow
+  ctx.fillStyle = 'rgba(43, 33, 24, 0.32)';
+  ctx.fillRect(x - 4, y + 1, 8, 2);
 
-  const by = sy - hop;
-
-  // Rarity halo
-  if (rar.rank >= 2) {
-    ctx.strokeStyle = rar.rank >= 4 ? '#f5b83d' : rar.rank === 3 ? '#b56fe8' : '#4f78f0';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(sx, by - 8, 15, 0, Math.PI * 2);
-    ctx.stroke();
+  // Rarity pixel sparkles
+  if (rar.rank >= 2 && Math.floor(timeSec * 3 + phase) % 2 === 0) {
+    ctx.fillStyle = rar.rank >= 4 ? '#f5b83d' : rar.rank === 3 ? '#c074f0' : '#4f78f0';
+    ctx.fillRect(x - 6, by - 9, 1, 1);
+    ctx.fillRect(x + 5, by - 8, 1, 1);
   }
 
-  // Slime dome body
+  // Pixel slime silhouette (1px dark outline + body)
+  ctx.fillStyle = sp.palette.dark;
+  ctx.fillRect(x - 5, by - 6, 10, 6);
+  ctx.fillRect(x - 4, by - 8, 8, 2);
+
   ctx.fillStyle = sp.palette.main;
-  ctx.strokeStyle = sp.palette.dark;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(sx - 12 * squish, by);
-  ctx.bezierCurveTo(sx - 12 * squish, by - 14 / squish, sx - 6, by - 18 / squish, sx, by - 18 / squish);
-  ctx.bezierCurveTo(sx + 6, by - 18 / squish, sx + 12 * squish, by - 14 / squish, sx + 12 * squish, by);
-  ctx.quadraticCurveTo(sx, by + 3, sx - 12 * squish, by);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  ctx.fillRect(x - 4, by - 5, 8, 4);
+  ctx.fillRect(x - 3, by - 7, 6, 2);
 
-  // Gel highlight or Honey glaze
-  if (slime.gelId === 'honey') {
-    ctx.fillStyle = 'rgba(247, 196, 84, 0.7)';
-    ctx.beginPath();
-    ctx.ellipse(sx, by - 12, 8, 4.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
-    ctx.beginPath();
-    ctx.ellipse(sx - 4, by - 12, 3.5, 2, -0.4, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // Highlight or Honey glaze
+  ctx.fillStyle = slime.gelId === 'honey' ? '#f7c454' : sp.palette.light;
+  ctx.fillRect(x - 3, by - 7, 4, 1);
 
-  // Species crown accents (lotus / leaves / flame)
+  // Species pixel crown
   if (slime.speciesId === 'lotus_pond') {
     ctx.fillStyle = '#f8a5c2';
-    ctx.beginPath();
-    ctx.arc(sx, by - 19, 4, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(x - 2, by - 9, 4, 2);
   } else if (slime.speciesId === 'moss' || slime.speciesId === 'terrarium') {
-    ctx.fillStyle = '#4aa35a';
-    ctx.beginPath();
-    ctx.ellipse(sx - 3, by - 19, 4, 2, -0.4, 0, Math.PI * 2);
-    ctx.ellipse(sx + 3, by - 19, 4, 2, 0.4, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = '#3b8c47';
+    ctx.fillRect(x - 2, by - 9, 4, 1);
   } else if (slime.speciesId === 'ember' || slime.speciesId === 'magma_glass') {
     ctx.fillStyle = '#ffbe47';
-    ctx.beginPath();
-    ctx.moveTo(sx - 4, by - 16);
-    ctx.lineTo(sx, by - 24);
-    ctx.lineTo(sx + 4, by - 16);
-    ctx.closePath();
-    ctx.fill();
+    ctx.fillRect(x - 1, by - 10, 2, 2);
   }
 
-  // Cute eyes
-  ctx.fillStyle = '#2c241d';
-  ctx.beginPath();
-  ctx.arc(sx - 3.8, by - 8, 1.5, 0, Math.PI * 2);
-  ctx.arc(sx + 3.8, by - 8, 1.5, 0, Math.PI * 2);
-  ctx.fill();
+  // Crisp 1px eyes
+  ctx.fillStyle = '#2b2118';
+  ctx.fillRect(x - 2, by - 4, 1, 1);
+  ctx.fillRect(x + 1, by - 4, 1, 1);
 
-  // Escaped indicator pill
   if (slime.escaped) {
-    ctx.fillStyle = '#d9534f';
-    ctx.beginPath();
-    ctx.roundRect(sx - 24, by - 36, 48, 14, 7);
-    ctx.fill();
+    ctx.fillStyle = '#bf4b59';
+    ctx.fillRect(x - 12, by - 17, 24, 7);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 8.5px "Plus Jakarta Sans", sans-serif';
+    ctx.font = 'bold 5.5px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('! Recall', sx, by - 26);
+    ctx.fillText('!RECALL', x, by - 12);
   }
 }
 
 export function createParkCanvasController(canvas, getState, callbacks) {
+  canvas.width = PIXEL_W;
+  canvas.height = PIXEL_H;
   const ctx = canvas.getContext('2d');
   let hoveredPenId = null;
   let lastParkHour = -1;
   const coinPopups = [];
 
-  // Persistent strolling visitor sprites
   const visitors = Array.from({ length: 24 }, (_, idx) => ({
     progress: (idx * 0.37) % PATH_LOOP.length,
     speed: 0.42 + (idx % 5) * 0.07,
@@ -404,22 +325,17 @@ export function createParkCanvasController(canvas, getState, callbacks) {
     jitterY: ((idx * 17) % 7 - 3) * 0.08,
   }));
 
-  function getLayoutMetrics() {
+  function clientToPixelCoords(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    const w = Math.max(320, Math.round(rect.width));
-    const h = Math.max(280, Math.round(rect.height));
-    const originX = w / 2;
-    const originY = 42;
-    return { w, h, originX, originY };
+    return {
+      sx: ((clientX - rect.left) / Math.max(1, rect.width)) * PIXEL_W,
+      sy: ((clientY - rect.top) / Math.max(1, rect.height)) * PIXEL_H,
+    };
   }
 
   function hitTestPen(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    const sx = clientX - rect.left;
-    const sy = clientY - rect.top;
-    const { originX, originY } = getLayoutMetrics();
-    const { gx, gy } = screenToIso(sx, sy, originX, originY);
-
+    const { sx, sy } = clientToPixelCoords(clientX, clientY);
+    const { gx, gy } = pxToIso(sx, sy);
     for (const pen of PEN_LAYOUT) {
       if (gx >= pen.x && gx <= pen.x + pen.w && gy >= pen.y && gy <= pen.y + pen.h) {
         return pen.id;
@@ -439,24 +355,17 @@ export function createParkCanvasController(canvas, getState, callbacks) {
 
   canvas.addEventListener('click', (e) => {
     const state = getState();
-    // First check if user clicked an escaped slime near the Gift Shop
     const escaped = state.slimes.find((s) => s.escaped);
     if (escaped) {
-      const rect = canvas.getBoundingClientRect();
-      const sx = e.clientX - rect.left;
-      const sy = e.clientY - rect.top;
-      const { originX, originY } = getLayoutMetrics();
-      const ep = isoToScreen(5.8, 10.6, originX, originY);
-      if (Math.hypot(sx - ep.x, sy - ep.y) < 34) {
+      const { sx, sy } = clientToPixelCoords(e.clientX, e.clientY);
+      const ep = isoToPx(5.8, 10.6);
+      if (Math.hypot(sx - ep.x, sy - ep.y) < 16) {
         callbacks.onRecallSlime?.(escaped.id);
         return;
       }
     }
-
     const penId = hitTestPen(e.clientX, e.clientY);
-    if (penId) {
-      callbacks.onSelectEnclosure?.(penId);
-    }
+    if (penId) callbacks.onSelectEnclosure?.(penId);
   });
 
   let lastFrameMs = performance.now();
@@ -466,26 +375,21 @@ export function createParkCanvasController(canvas, getState, callbacks) {
     lastFrameMs = nowMs;
     const timeSec = nowMs / 1000;
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const { w, h, originX, originY } = getLayoutMetrics();
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-    }
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, PIXEL_W, PIXEL_H);
 
-    ctx.save();
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, w, h);
+    // Subtle sunlit retro sky/grass backdrop
+    ctx.fillStyle = '#dcecd4';
+    ctx.fillRect(0, 0, PIXEL_W, PIXEL_H);
 
     const state = getState();
     const econ = evaluateParkEconomy(state);
 
-    // Spawn floating +$ coin popup when Park Hour advances
     if (lastParkHour >= 0 && state.stats.parkHours > lastParkHour && econ.netProfit !== 0) {
-      const booth = isoToScreen(7.3, 12.2, originX, originY);
+      const booth = isoToPx(8.5, 11.4);
       coinPopups.push({
         x: booth.x,
-        y: booth.y - 24,
+        y: booth.y - 14,
         text: `${econ.netProfit >= 0 ? '+' : ''}$${econ.netProfit}`,
         positive: econ.netProfit >= 0,
         age: 0,
@@ -493,109 +397,83 @@ export function createParkCanvasController(canvas, getState, callbacks) {
     }
     lastParkHour = state.stats.parkHours;
 
-    // 1. Base Isometric Sanctuary Park Lawn (14x13)
-    drawDiamond(ctx, 0, 0, 14, 13, originX, originY, '#b9dfa8', '#9bc789', 1.5);
+    // 1. Base Isometric Lawn
+    drawDiamond(ctx, 0, 0, 14, 13, '#a7d494', '#7fb06b');
 
-    // 2. Paved Visitor Walkways & Central Plaza (DinoPark warm stone paths)
-    drawDiamond(ctx, 6, 0.5, 2, 12.2, originX, originY, '#efe5d3', '#dfd1ba', 1);
-    drawDiamond(ctx, 0.5, 5, 13, 2, originX, originY, '#efe5d3', '#dfd1ba', 1);
-    drawDiamond(ctx, 5.4, 4.6, 3.2, 2.8, originX, originY, '#f7f0e2', '#dfd1ba', 1.2);
+    // Retro DinoPark grass pixel speckles
+    ctx.fillStyle = '#95c482';
+    for (let gx = 0.5; gx < 13.5; gx += 1.5) {
+      for (let gy = 0.5; gy < 12.5; gy += 1.5) {
+        const sp = isoToPx(gx, gy);
+        ctx.fillRect(sp.x, sp.y, 1, 1);
+      }
+    }
 
-    // 3. Draw the 4 Isometric Enclosures
+    // 2. Paved Cream Cobblestone Walkways & Central Plaza
+    drawDiamond(ctx, 6, 0.5, 2, 12.2, '#ebe0cc', '#d4c4a8');
+    drawDiamond(ctx, 0.5, 5, 13, 2, '#ebe0cc', '#d4c4a8');
+    drawDiamond(ctx, 5.4, 4.6, 3.2, 2.8, '#f5ecd9', '#d4c4a8');
+
+    // 3. Draw 4 Isometric Fenced Enclosures
     for (const pen of PEN_LAYOUT) {
       const enc = state.enclosures[pen.id];
       const def = HABITAT_BY_ID[pen.id];
       const isHovered = hoveredPenId === pen.id;
 
-      // Ground tile color by biome
       const groundFill = !enc.unlocked
-        ? '#d8d2c3'
+        ? '#cfc7b6'
         : pen.id === 'meadow'
-          ? '#9ed48e'
+          ? '#8ec97d'
           : pen.id === 'tidepool'
-            ? '#bce6ef'
+            ? '#addfe8'
             : pen.id === 'geothermal'
-              ? '#e8c4a2'
-              : '#d5cceb';
+              ? '#deb895'
+              : '#c9bfe3';
 
-      drawDiamond(
-        ctx,
-        pen.x,
-        pen.y,
-        pen.w,
-        pen.h,
-        originX,
-        originY,
-        groundFill,
-        isHovered ? '#d97736' : 'rgba(60, 50, 40, 0.22)',
-        isHovered ? 2.5 : 1,
-      );
+      drawDiamond(ctx, pen.x, pen.y, pen.w, pen.h, groundFill, isHovered ? '#d97a2b' : '#736553');
 
-      // Back fences (top-left & top-right edges)
       if (enc.unlocked) {
-        drawFenceWall(ctx, pen.x, pen.y, pen.x + pen.w, pen.y, originX, originY, enc.fenceLevel);
-        drawFenceWall(ctx, pen.x, pen.y, pen.x, pen.y + pen.h, originX, originY, enc.fenceLevel);
-        drawHabitatDecor(ctx, pen, originX, originY, timeSec);
+        drawPixelFenceWall(ctx, pen.x, pen.y, pen.x + pen.w, pen.y, enc.fenceLevel);
+        drawPixelFenceWall(ctx, pen.x, pen.y, pen.x, pen.y + pen.h, enc.fenceLevel);
+        drawPixelDecor(ctx, pen, timeSec);
 
-        // Draw exhibited slimes inside this pen
+        // Exhibited slimes wandering gently
         const slimes = state.slimes.filter((s) => s.enclosureId === pen.id && !s.escaped);
         slimes.forEach((slime, idx) => {
-          const wanderX = Math.sin(timeSec * 0.55 + idx * 2.1) * 0.45;
-          const wanderY = Math.cos(timeSec * 0.48 + idx * 1.7) * 0.35;
-          const slotOffsets = [
-            [1.6, 2.2],
-            [3.2, 2.4],
-            [2.4, 1.4],
-          ];
-          const [oxSlot, oySlot] = slotOffsets[idx % slotOffsets.length];
-          const pos = isoToScreen(pen.x + oxSlot + wanderX, pen.y + oySlot + wanderY, originX, originY);
-          drawIsoSlime(ctx, pos.x, pos.y, slime, timeSec, idx * 1.9);
+          const wanderX = Math.sin(timeSec * 0.55 + idx * 2.1) * 0.4;
+          const wanderY = Math.cos(timeSec * 0.48 + idx * 1.7) * 0.3;
+          const slots = [[1.6, 2.2], [3.3, 2.3], [2.4, 1.4]];
+          const [oxSlot, oySlot] = slots[idx % slots.length];
+          const pos = isoToPx(pen.x + oxSlot + wanderX, pen.y + oySlot + wanderY);
+          drawPixelSlime(ctx, pos.x, pos.y, slime, timeSec, idx * 1.9);
         });
 
-        // Front fences (bottom-left & bottom-right edges)
-        drawFenceWall(ctx, pen.x, pen.y + pen.h, pen.x + pen.w, pen.y + pen.h, originX, originY, enc.fenceLevel);
-        drawFenceWall(ctx, pen.x + pen.w, pen.y, pen.x + pen.w, pen.y + pen.h, originX, originY, enc.fenceLevel);
+        drawPixelFenceWall(ctx, pen.x, pen.y + pen.h, pen.x + pen.w, pen.y + pen.h, enc.fenceLevel);
+        drawPixelFenceWall(ctx, pen.x + pen.w, pen.y, pen.x + pen.w, pen.y + pen.h, enc.fenceLevel);
       } else {
-        // Locked plot sign
-        const center = isoToScreen(pen.x + pen.w / 2, pen.y + pen.h / 2, originX, originY);
-        ctx.fillStyle = 'rgba(255, 252, 245, 0.9)';
-        ctx.strokeStyle = '#c4b8a5';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.roundRect(center.x - 56, center.y - 16, 112, 30, 10);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#62564b';
-        ctx.font = '800 10.5px "Plus Jakarta Sans", sans-serif';
+        const c = isoToPx(pen.x + pen.w / 2, pen.y + pen.h / 2);
+        const sy = c.y - 6;
+        ctx.fillStyle = '#4b3b2c';
+        ctx.fillRect(c.x - 27, sy - 8, 54, 15);
+        ctx.fillStyle = '#fcf8ef';
+        ctx.fillRect(c.x - 26, sy - 7, 52, 13);
+        ctx.fillStyle = '#2b2118';
+        ctx.font = 'bold 5.5px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(def.name, center.x, center.y - 3);
-        ctx.fillStyle = '#d97736';
-        ctx.font = '700 9.5px "JetBrains Mono", monospace';
-        ctx.fillText(`$${def.unlockCost} · ${def.reqRenown} Renown`, center.x, center.y + 9);
-      }
-
-      // Crisp floating enclosure nameplate
-      if (enc.unlocked) {
-        const badgePos = isoToScreen(pen.x + pen.w / 2, pen.y + pen.h + 0.15, originX, originY);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-        ctx.beginPath();
-        ctx.roundRect(badgePos.x - 46, badgePos.y - 2, 92, 16, 8);
-        ctx.fill();
-        ctx.fillStyle = '#2c241d';
-        ctx.font = '700 9.5px "Plus Jakarta Sans", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(def.name, badgePos.x, badgePos.y + 9);
+        ctx.fillText(def.name.split(' ')[0], c.x, sy - 1);
+        ctx.fillStyle = '#c4681d';
+        ctx.fillText(`$${def.unlockCost} ${def.reqRenown}R`, c.x, sy + 5);
       }
     }
 
-    // 4. Central Slime Fountain
-    drawCentralFountain(ctx, originX, originY, timeSec);
+    // 4. Central Pixel Slime Fountain
+    drawPixelFountain(ctx, timeSec);
 
-    // 5. Entrance Ticket Booth & Gift Shop (DinoPark Tycoon charm!)
-    drawBuilding(ctx, 5.2, 11.8, originX, originY, '#d96b38', '#fbf5ea', 'Gift Shop');
-    drawBuilding(ctx, 8.7, 11.8, originX, originY, '#3c5ce5', '#fbf5ea', 'Tickets');
+    // 5. Terracotta Gift Shop & Cobalt Ticket Booth
+    drawPixelBuilding(ctx, 5.1, 11.7, '#d96b38', '#a3481f', 'GIFT');
+    drawPixelBuilding(ctx, 8.8, 11.7, '#3c62c7', '#264291', 'TICKETS');
 
-    // 6. Strolling Animated Visitors (scaled to current park turnout)
+    // 6. Strolling Pixel Visitors (with crisp 1px dark outline like 1993 DinoPark Tycoon)
     const visibleVisitors = Math.min(visitors.length, Math.max(0, econ.visitors));
     for (let i = 0; i < visibleVisitors; i += 1) {
       const v = visitors[i];
@@ -607,51 +485,41 @@ export function createParkCanvasController(canvas, getState, callbacks) {
       const frac = v.progress - idxA;
       const gx = PATH_LOOP[idxA].x + (PATH_LOOP[idxB].x - PATH_LOOP[idxA].x) * frac + v.jitterX;
       const gy = PATH_LOOP[idxA].y + (PATH_LOOP[idxB].y - PATH_LOOP[idxA].y) * frac + v.jitterY;
-      const vp = isoToScreen(gx, gy, originX, originY);
-      const stepBob = Math.abs(Math.sin(timeSec * 8 + i)) * 2;
+      const vp = isoToPx(gx, gy);
+      const bob = Math.floor(timeSec * 6 + i) % 2;
 
-      // Tiny isometric visitor sprite
-      ctx.fillStyle = 'rgba(44,36,29,0.22)';
-      ctx.beginPath();
-      ctx.ellipse(vp.x, vp.y + 1, 3.5, 1.8, 0, 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.fillStyle = 'rgba(43,33,24,0.35)';
+      ctx.fillRect(vp.x - 2, vp.y, 4, 1);
+      ctx.fillStyle = '#2b2118';
+      ctx.fillRect(vp.x - 2, vp.y - 7 - bob, 4, 7);
       ctx.fillStyle = v.color;
-      ctx.beginPath();
-      ctx.roundRect(vp.x - 2.6, vp.y - 8 - stepBob, 5.2, 7.5, 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#f7d5b5';
-      ctx.beginPath();
-      ctx.arc(vp.x, vp.y - 10.5 - stepBob, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(vp.x - 1, vp.y - 4 - bob, 2, 3);
+      ctx.fillStyle = '#ffe0bd';
+      ctx.fillRect(vp.x - 1, vp.y - 6 - bob, 2, 2);
     }
 
-    // 7. Escaped Bouncy Slime wandering near Gift Shop!
+    // 7. Escaped Bouncy Slime near Gift Shop
     const escapedSlime = state.slimes.find((s) => s.escaped);
     if (escapedSlime) {
-      const ep = isoToScreen(5.8 + Math.sin(timeSec * 2) * 0.2, 10.6, originX, originY);
-      drawIsoSlime(ctx, ep.x, ep.y, escapedSlime, timeSec, 0.5);
+      const ep = isoToPx(5.8 + Math.sin(timeSec * 2) * 0.2, 10.6);
+      drawPixelSlime(ctx, ep.x, ep.y, escapedSlime, timeSec, 0.5);
     }
 
-    // 8. Floating +$ Coin Popups
+    // 8. Floating Pixel +$ Coin Popups
     for (let i = coinPopups.length - 1; i >= 0; i -= 1) {
       const pop = coinPopups[i];
       pop.age += dt;
-      pop.y -= dt * 22;
+      pop.y -= dt * 10;
       if (pop.age > 1.8) {
         coinPopups.splice(i, 1);
         continue;
       }
-      ctx.globalAlpha = Math.max(0, 1 - pop.age / 1.8);
-      ctx.font = '800 13px "JetBrains Mono", monospace';
+      ctx.fillStyle = pop.positive ? '#255c3b' : '#8e303c';
+      ctx.font = 'bold 7px monospace';
       ctx.textAlign = 'center';
-      ctx.fillStyle = pop.positive ? '#2b7a53' : '#b84a5a';
-      ctx.fillText(pop.text, pop.x, pop.y);
-      ctx.globalAlpha = 1;
+      ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
     }
 
-    ctx.restore();
     requestAnimationFrame(renderFrame);
   }
 
