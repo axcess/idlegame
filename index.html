@@ -109,21 +109,12 @@
       </div>
     </section>
 
-    <!-- Keeper's Active Focus (3-Column Melvor Cards) -->
-    <section class="section-block" data-section="park">
-      <div class="section-head centered">
-        <h2 class="section-title">Keeper's Focus</h2>
-        <p class="section-desc">Choose 1 active duty while your enclosures entertain visitors and mature slimes continuously.</p>
-      </div>
-      <div class="duty-grid" id="duty-grid"></div>
-    </section>
-
-    <!-- DinoPark Enclosures & Ticket Pricing -->
+    <!-- Live Isometric Park Overview (DinoPark Tycoon / Zoo Tycoon Diorama) & Enclosures -->
     <section class="cozy-card section-block" data-section="park">
       <div class="card-head">
         <div>
-          <h3 class="card-title">Sanctuary Enclosures &amp; Park Economy</h3>
-          <p class="card-sub">Match slimes to preferred habitats, pair behavioral Gel neighbors, and tune Ticket Pricing.</p>
+          <h2 class="card-title">Live Sanctuary Park Map &amp; Economy</h2>
+          <p class="card-sub">Click any fenced enclosure on the isometric map to inspect or upgrade it—and click escaped slimes to coax them back!</p>
         </div>
         <div class="park-controls">
           <div class="ticket-pills" id="ticket-pills" role="group" aria-label="Ticket price tier"></div>
@@ -131,8 +122,21 @@
         </div>
       </div>
 
+      <div class="iso-park-wrap">
+        <canvas id="park-canvas" aria-label="Live isometric Oozepark diorama"></canvas>
+      </div>
+
       <div class="econ-strip mono" id="econ-strip"></div>
       <div class="enclosure-grid" id="enclosure-grid"></div>
+    </section>
+
+    <!-- Keeper's Active Focus (3-Column Melvor Cards) -->
+    <section class="section-block" data-section="park">
+      <div class="section-head centered">
+        <h2 class="section-title">Keeper's Focus</h2>
+        <p class="section-desc">Choose 1 active duty while your enclosures entertain visitors and mature slimes continuously.</p>
+      </div>
+      <div class="duty-grid" id="duty-grid"></div>
     </section>
 
     <!-- Main Two-Column Workspace: Synthesis + Nursery | Patrons + Codex + Feed -->

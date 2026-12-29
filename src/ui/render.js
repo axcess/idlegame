@@ -25,6 +25,7 @@ import {
 } from '../sim/park.js';
 import { renderSlimeSvg, renderMysterySlimeSvg } from './slimeSvg.js';
 import { renderHabitatBackdrop } from './habitatSvg.js';
+import { createParkCanvasController } from './parkCanvas.js';
 
 const $ = (id) => document.getElementById(id);
 const DIAL_CIRCUMFERENCE = 2 * Math.PI * 54;
@@ -161,7 +162,7 @@ export function createUiController(getState, actions) {
       if (!enc.unlocked) {
         const canUnlock = state.gold >= hab.unlockCost && state.renown >= hab.reqRenown;
         return `
-          <div class="enclosure-card locked">
+          <div class="enclosure-card locked" data-enclosure-card="${hab.id}">
             <div class="habitat-stage">
               ${renderHabitatBackdrop(hab.id, 1)}
               <span class="stage-empty">Locked · Requires ${hab.reqRenown} Renown</span>
@@ -198,7 +199,7 @@ export function createUiController(getState, actions) {
         : `<div class="card-sub">Best for: ${escapeHtml(hab.preferredLabel)}</div>`;
 
       return `
-        <div class="enclosure-card">
+        <div class="enclosure-card" data-enclosure-card="${hab.id}">
           <div class="habitat-stage">
             ${renderHabitatBackdrop(hab.id, enc.fenceLevel)}
             ${stageSlimes}
@@ -568,6 +569,26 @@ export function createUiController(getState, actions) {
 
   for (const tab of $('view-pills').querySelectorAll('[data-view]')) {
     tab.addEventListener('click', () => setActiveView(tab.dataset.view));
+  }
+
+  const parkCanvas = $('park-canvas');
+  if (parkCanvas) {
+    createParkCanvasController(parkCanvas, getState, {
+      onSelectEnclosure(habitatId) {
+        const state = getState();
+        if (!state.enclosures[habitatId]?.unlocked) {
+          actions.onUnlockEnclosure(habitatId);
+        }
+        for (const el of $('enclosure-grid').querySelectorAll('[data-enclosure-card]')) {
+          el.classList.toggle('selected', el.dataset.enclosureCard === habitatId);
+        }
+        const target = $('enclosure-grid').querySelector(`[data-enclosure-card="${habitatId}"]`);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      },
+      onRecallSlime(slimeId) {
+        actions.onRecallSlime(slimeId);
+      },
+    });
   }
 
   return { syncFull, renderLive, renderOfflineBanner };

@@ -14,6 +14,7 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
 | **006** | `save/006-cozy-campus-ui` | 2026-12-28 | Redesigned UI into Cozy Campus & Warm Tactile aesthetic (floating pill nav, circular glow dial, pastel student mosaic, 4-column icon cards) |
 | **007** | `save/007-archive-oakridge-fresh-start` | 2026-12-29 | Archived **Oakridge Prep** into `archive/oakridge-prep/` and cleared repository root for a fresh start |
 | **008** | `save/008-oozepark-ring1-mvp` | 2026-12-29 | Built **Oozepark** Ring 1 MVP (illustrated SVG slimes & habitats, behavioral Gel synergies, DQM generational synthesis, DinoPark ticket pricing, SAO Patron Commissions) |
+| **009** | `save/009-isometric-park-diorama` | 2026-12-29 | Added live 60fps isometric *DinoPark / Zoo Tycoon* park diorama (`parkCanvas.js`) with fenced pens, strolling visitors, central slime fountain, Gift Shop & Ticket Booth |
 
 ---
 
@@ -147,3 +148,19 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
 - **Deterministic `/src/sim/`:** `prng.js` (Mulberry32), `generator.js` (modular generator, Maturity, Synthesis Preview, DQM `Gen N+1` fusion), `park.js` (behavioral enclosure synergies, Ticket Price elasticity, cozy escapes, Park Hour economy), `state.js` (actions, save/load, clamped 12h offline catch-up).
 - **Graphics & Cozy UI (`/src/ui/`):** `slimeSvg.js` (procedural illustrated SVG slimes reflecting all 5 modular layers), `habitatSvg.js` (storybook habitat backdrops + Fence Lv 1–3 art), `styles.css`, `render.js`, `src/main.js`, `index.html`.
 - **Tests & Docs:** `tests/sim.test.js` (5/5 passing), `AGENTS.md`, `docs/DESIGN_BLUEPRINT.md` (v2), `docs/ROADMAP.md`, `docs/STATE.md`, `docs/TRAPS.md`.
+
+---
+
+## Save 009 — `save/009-isometric-park-diorama`
+
+- **Date:** 2026-12-29
+- **Commit Message:** `save(009): add live 60fps isometric DinoPark/Zoo Tycoon sanctuary diorama canvas`
+- **Status:** Verified with 5/5 Vitest tests, Vite production build, and live headless browser visual check (zero console errors).
+
+### What Changed
+
+- Added `src/ui/parkCanvas.js` — interactive HiDPI isometric park overview inspired by *DinoPark Tycoon* (1993) and *Zoo Tycoon*:
+  - 4 isometric diamond enclosures around a central cream plaza & golden Slime Fountain, plus terracotta Gift Shop and cobalt Ticket Booth.
+  - Visual 3D isometric fences upgrading from Lv 1 wood → Lv 2 white viewing rail → Lv 3 gold-and-glass conservatory wall.
+  - Animated strolling visitors scaled to live Park Hour turnout, hopping modular slimes inside their pens, clickable escaped-slime recalls on the walkway, and floating `+$` Park Hour coin popups.
+- Positioned the Live Sanctuary Park Map right below the Hero in `index.html`, `src/ui/styles.css`, and `src/ui/render.js`.
