@@ -1,5 +1,5 @@
-// Thin read-only UI renderer and action dispatcher for Oozepark.
-// Separates fast 200ms live dial/bar/economy updates from structural panel renders.
+// Thin read-only UI renderer, Game Menu/Title controller, and action dispatcher for Oozepark.
+// Separates fast 200ms live HUD/dial/economy updates from structural panel renders.
 
 import { SIM_CONFIG, TICKET_TIERS, getRenownTier } from '../data/config.js';
 import {
@@ -28,12 +28,12 @@ import { renderHabitatBackdrop } from './habitatSvg.js';
 import { createParkCanvasController } from './parkCanvas.js';
 
 const $ = (id) => document.getElementById(id);
-const DIAL_CIRCUMFERENCE = 2 * Math.PI * 54;
+const MINI_DIAL_CIRCUMFERENCE = 2 * Math.PI * 16;
 
 const DUTY_ICONS = {
-  expedition: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16 8 14 14 8 16 10 10 16 8"/></svg>`,
-  care: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
-  research: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3"/></svg>`,
+  expedition: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16 8 14 14 8 16 10 10 16 8"/></svg>`,
+  care: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
+  research: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3"/></svg>`,
 };
 
 function escapeHtml(text) {
@@ -52,19 +52,74 @@ export function createUiController(getState, actions) {
   let lastPatronSig = '';
   let lastCodexSig = '';
   let lastFeedSig = '';
+  let pendingRenameId = null;
+  let resetArmed = false;
 
-  function setActiveView(view) {
-    for (const tab of $('view-pills').querySelectorAll('[data-view]')) {
-      tab.classList.toggle('active', tab.dataset.view === view);
+  // Render storybook mascots on the Title Screen
+  $('title-mascots').innerHTML = [
+    renderSlimeSvg({ id: 'mascot_moss', speciesId: 'moss', gelId: 'honey', coreId: 'flower', temperamentId: 'docile', rarityId: 'uncommon' }, 64),
+    renderSlimeSvg({ id: 'mascot_lotus', speciesId: 'lotus_pond', gelId: 'pudding', coreId: 'crown', temperamentId: 'showoff', rarityId: 'mythic' }, 78),
+    renderSlimeSvg({ id: 'mascot_dew', speciesId: 'dewdrop', gelId: 'crystal', coreId: 'bubble', temperamentId: 'bouncy', rarityId: 'rare' }, 64),
+  ].join('');
+
+  function setActiveTab(tabId) {
+    for (const btn of $('game-tabs').querySelectorAll('[data-tab]')) {
+      const isMatch = btn.dataset.tab === tabId;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', String(isMatch));
     }
-    for (const sec of document.querySelectorAll('[data-section]')) {
-      const show = view === 'all' || sec.dataset.section === view;
-      sec.classList.toggle('hidden', !show);
+    for (const panel of document.querySelectorAll('[data-panel]')) {
+      panel.classList.toggle('hidden', panel.dataset.panel !== tabId);
     }
-    const workspace = document.querySelector('.workspace-grid');
-    if (workspace) {
-      workspace.classList.toggle('single-col', view === 'breeding' || view === 'patrons');
+  }
+
+  function showTitleScreen(hasExistingSave) {
+    const state = getState();
+    const contBtn = $('btn-title-continue');
+    const preview = $('title-save-preview');
+
+    if (hasExistingSave) {
+      const tier = getRenownTier(state.renown);
+      const codexCount = Object.keys(state.codex).length;
+      contBtn.classList.remove('hidden');
+      preview.classList.remove('hidden');
+      preview.innerHTML = `Saved Sanctuary: <strong>${escapeHtml(tier.title)}</strong> · <strong class="mono">$${state.gold.toLocaleString()}</strong> · <strong class="mono">${codexCount}/${SPECIES.length} Codex</strong> · <span class="mono">Hr ${state.stats.parkHours}</span>`;
+    } else {
+      contBtn.classList.add('hidden');
+      preview.classList.add('hidden');
     }
+
+    $('title-overlay').classList.remove('hidden');
+  }
+
+  function hideTitleScreen() {
+    $('title-overlay').classList.add('hidden');
+  }
+
+  function openGameMenu() {
+    resetArmed = false;
+    $('btn-menu-reset').textContent = 'Reset Sanctuary';
+    $('menu-status-msg').textContent = '';
+    $('game-menu-modal').classList.remove('hidden');
+  }
+
+  function closeGameMenu() {
+    $('game-menu-modal').classList.add('hidden');
+  }
+
+  function openRenameModal(slimeId) {
+    const slime = getState().slimes.find((s) => s.id === slimeId);
+    if (!slime) return;
+    pendingRenameId = slimeId;
+    $('rename-input').value = slime.name;
+    $('rename-modal').classList.remove('hidden');
+    $('rename-input').focus();
+    $('rename-input').select();
+  }
+
+  function closeRenameModal() {
+    pendingRenameId = null;
+    $('rename-modal').classList.add('hidden');
   }
 
   function renderDuties(state) {
@@ -123,24 +178,6 @@ export function createUiController(getState, actions) {
     }
   }
 
-  function renderHeroMosaic(state) {
-    const featured = [
-      ...state.slimes.filter((s) => s.enclosureId),
-      ...state.slimes.filter((s) => !s.enclosureId),
-    ].slice(0, 4);
-
-    $('hero-mosaic').innerHTML = featured.map((s) => {
-      const sp = SPECIES_BY_ID[s.speciesId];
-      return `
-        <div class="mosaic-tile">
-          ${renderSlimeSvg(s, 58)}
-          <div class="mosaic-name">${escapeHtml(s.name)}</div>
-          <div class="mosaic-meta">Gen ${s.generation} · ${escapeHtml(sp.shortName)}</div>
-        </div>
-      `;
-    }).join('');
-  }
-
   function renderPark(state) {
     $('ticket-pills').innerHTML = TICKET_TIERS.map((t) => `
       <button type="button" class="ticket-btn ${state.ticketTierId === t.id ? 'active' : ''}" data-ticket-id="${t.id}" title="${escapeHtml(t.note)}">
@@ -154,7 +191,7 @@ export function createUiController(getState, actions) {
 
     $('btn-feed-snacks').disabled = state.snacks <= 0;
     $('btn-feed-snacks').textContent = state.snackBuffHours > 0
-      ? `Snacks Active (${state.snackBuffHours} hr left)`
+      ? `Snacks Active (${state.snackBuffHours} hr)`
       : `Serve Snacks (${state.snacks})`;
 
     $('enclosure-grid').innerHTML = HABITATS.map((hab) => {
@@ -170,11 +207,11 @@ export function createUiController(getState, actions) {
             <div class="enclosure-body">
               <div class="enclosure-top">
                 <span class="enclosure-name">${escapeHtml(hab.name)}</span>
-                <button type="button" class="btn btn-sm btn-cta" data-unlock-hab="${hab.id}" ${canUnlock ? '' : 'disabled'}>
-                  Open $${hab.unlockCost}
+                <button type="button" class="gbtn gbtn-primary gbtn-sm" data-unlock-hab="${hab.id}" ${canUnlock ? '' : 'disabled'}>
+                  Build $${hab.unlockCost}
                 </button>
               </div>
-              <div class="card-sub">Best for: ${escapeHtml(hab.preferredLabel)}</div>
+              <div class="panel-sub">Best for: ${escapeHtml(hab.preferredLabel)}</div>
             </div>
           </div>
         `;
@@ -187,16 +224,16 @@ export function createUiController(getState, actions) {
       const stageSlimes = ev.slimes.length > 0
         ? ev.slimes.map((s) => `
             <div class="stage-slime">
-              ${renderSlimeSvg(s, 64)}
+              ${renderSlimeSvg(s, 60)}
               <span class="stage-slime-label">${escapeHtml(s.name)} · M${maturityLevelFromXp(s.maturityXp)}</span>
-              ${s.escaped ? `<button type="button" class="btn btn-xs btn-warm" data-recall-id="${s.id}" style="margin-top:3px;">Recall!</button>` : ''}
+              ${s.escaped ? `<button type="button" class="gbtn gbtn-xs gbtn-warm" data-recall-id="${s.id}" style="margin-top:3px;">Recall!</button>` : ''}
             </div>
           `).join('')
-        : '<span class="stage-empty">Assign slimes from the Roster below</span>';
+        : '<span class="stage-empty">Assign slimes in the Slime Roster tab</span>';
 
       const synChips = ev.synergies.length > 0
         ? `<div class="synergy-chips">${ev.synergies.map((txt) => `<span class="synergy-chip">${escapeHtml(txt)}</span>`).join('')}</div>`
-        : `<div class="card-sub">Best for: ${escapeHtml(hab.preferredLabel)}</div>`;
+        : `<div class="panel-sub">Best for: ${escapeHtml(hab.preferredLabel)}</div>`;
 
       return `
         <div class="enclosure-card" data-enclosure-card="${hab.id}">
@@ -213,8 +250,8 @@ export function createUiController(getState, actions) {
             <div class="enclosure-foot">
               <span class="mono">Fence Lv ${enc.fenceLevel} · Upkeep -$${ev.upkeep}/hr</span>
               <div style="display:flex;gap:6px;">
-                ${fenceCost !== null ? `<button type="button" class="btn btn-xs btn-soft" data-fence-hab="${hab.id}" ${state.gold >= fenceCost ? '' : 'disabled'}>Fence Lv${enc.fenceLevel + 1} ($${fenceCost})</button>` : ''}
-                ${slotCost !== null ? `<button type="button" class="btn btn-xs btn-soft" data-slot-hab="${hab.id}" ${state.gold >= slotCost ? '' : 'disabled'}>+1 Slot ($${slotCost})</button>` : ''}
+                ${fenceCost !== null ? `<button type="button" class="gbtn gbtn-xs gbtn-cream" data-fence-hab="${hab.id}" ${state.gold >= fenceCost ? '' : 'disabled'}>Fence Lv${enc.fenceLevel + 1} ($${fenceCost})</button>` : ''}
+                ${slotCost !== null ? `<button type="button" class="gbtn gbtn-xs gbtn-cream" data-slot-hab="${hab.id}" ${state.gold >= slotCost ? '' : 'disabled'}>+1 Slot ($${slotCost})</button>` : ''}
               </div>
             </div>
           </div>
@@ -295,9 +332,9 @@ export function createUiController(getState, actions) {
       ${previewArt}
       <div class="synth-preview-info">
         <div class="synth-preview-title">Gen ${prev.nextGen} · ${escapeHtml(prev.resultSpeciesLabel)}</div>
-        ${prev.comboHint ? `<div style="color:#d97736;font-weight:700;margin-bottom:3px;">${escapeHtml(prev.comboHint)}</div>` : ''}
+        ${prev.comboHint ? `<div style="color:#a65516;font-weight:800;margin-bottom:3px;">${escapeHtml(prev.comboHint)}</div>` : ''}
         <div>Inherited Gel: <strong>${escapeHtml(gelNames)}</strong> · Core: <strong>${escapeHtml(coreNames)}</strong></div>
-        <div>Rarity Mutation Odds: <strong class="mono">${Math.round(prev.mutationOdds * 100)}%</strong> (Parents will fuse into 1 stronger offspring)</div>
+        <div>Rarity Mutation Odds: <strong class="mono">${Math.round(prev.mutationOdds * 100)}%</strong> (Parents fuse into 1 stronger offspring)</div>
       </div>
     `;
     $('btn-synthesize').disabled = false;
@@ -306,6 +343,7 @@ export function createUiController(getState, actions) {
 
   function renderRoster(state) {
     $('nursery-count').textContent = `${state.slimes.length} / ${SIM_CONFIG.maxNurseryCapacity}`;
+    $('tab-roster-count').textContent = String(state.slimes.length);
     $('select-auto-rehome').value = String(state.autoRehomeMaxRank);
 
     const unlockedHabs = HABITATS.filter((h) => state.enclosures[h.id]?.unlocked);
@@ -331,26 +369,26 @@ export function createUiController(getState, actions) {
 
       return `
         <div class="slime-card ${s.rarityId}">
-          ${renderSlimeSvg(s, 72)}
+          ${renderSlimeSvg(s, 70)}
           <div>
             <div class="slime-head">
               <div>
                 <span class="slime-name">${escapeHtml(s.name)}</span>
-                <span class="card-sub"> · ${escapeHtml(sp.name)} · Gen ${s.generation} · M${matLv}</span>
+                <span class="panel-sub"> · ${escapeHtml(sp.shortName)} · Gen ${s.generation} · M${matLv}</span>
               </div>
               <span class="rarity-pill" style="background:${rar.color}">${escapeHtml(rar.name)}</span>
             </div>
             <div class="trait-line">
-              <strong>${escapeHtml(gel.short)} Gel</strong> (${escapeHtml(gel.behaviorLabel)}) ·
+              <strong>${escapeHtml(gel.short)} Gel</strong> ·
               <strong>${escapeHtml(core.short)} Core</strong> ·
               <strong>${escapeHtml(temp.name)}</strong>
             </div>
-            ${mut ? `<div class="red-text">★ ${escapeHtml(mut.name)}: ${escapeHtml(mut.redText)} — ${escapeHtml(mut.effectLabel)}</div>` : ''}
+            ${mut ? `<div class="red-text">★ ${escapeHtml(mut.name)}: ${escapeHtml(mut.redText)}</div>` : ''}
             <div class="slime-controls">
               <select class="mini-select" data-assign-id="${s.id}" aria-label="Assign ${escapeHtml(s.name)} to enclosure">${encOptions}</select>
-              <button type="button" class="btn btn-xs ${s.favorite ? 'btn-warm' : 'btn-soft'}" data-fav-id="${s.id}">${s.favorite ? '★ Locked' : '☆ Lock'}</button>
-              <button type="button" class="btn btn-xs btn-soft" data-name-id="${s.id}">${s.customNamed ? 'Rename' : 'Name Strain'}</button>
-              <button type="button" class="btn btn-xs btn-ghost" data-rehome-id="${s.id}" ${s.favorite ? 'disabled' : ''}>Rehome</button>
+              <button type="button" class="gbtn gbtn-xs ${s.favorite ? 'gbtn-warm' : 'gbtn-cream'}" data-fav-id="${s.id}">${s.favorite ? '★ Locked' : '☆ Lock'}</button>
+              <button type="button" class="gbtn gbtn-xs gbtn-cream" data-name-id="${s.id}">${s.customNamed ? 'Rename' : 'Name'}</button>
+              <button type="button" class="gbtn gbtn-xs gbtn-cream" data-rehome-id="${s.id}" ${s.favorite ? 'disabled' : ''}>Rehome</button>
             </div>
           </div>
         </div>
@@ -364,7 +402,7 @@ export function createUiController(getState, actions) {
       btn.addEventListener('click', () => actions.onToggleFavorite(btn.dataset.favId));
     }
     for (const btn of $('slime-roster').querySelectorAll('[data-name-id]')) {
-      btn.addEventListener('click', () => actions.onNameStrain(btn.dataset.nameId));
+      btn.addEventListener('click', () => openRenameModal(btn.dataset.nameId));
     }
     for (const btn of $('slime-roster').querySelectorAll('[data-rehome-id]')) {
       btn.addEventListener('click', () => actions.onRehomeSlime(btn.dataset.rehomeId));
@@ -374,10 +412,11 @@ export function createUiController(getState, actions) {
   function renderPatrons(state) {
     const doneCount = Object.keys(state.completedCommissions).length;
     $('patron-count').textContent = `${doneCount} / ${PATRON_COMMISSIONS.length} Filled`;
+    $('tab-patron-count').textContent = `${doneCount}/${PATRON_COMMISSIONS.length}`;
 
     const active = getActiveCommissions(state);
     if (active.length === 0) {
-      $('patron-list').innerHTML = '<div class="card-sub">All Ring 1 Patron Commissions fulfilled! You are a legendary Master Breeder.</div>';
+      $('patron-list').innerHTML = '<div class="panel-sub">All Ring 1 Patron Commissions fulfilled! You are a legendary Master Breeder.</div>';
       return;
     }
 
@@ -393,8 +432,8 @@ export function createUiController(getState, actions) {
           <div class="patron-foot">
             <span>Spec: <strong>${escapeHtml(comm.reqLabel)}</strong></span>
             ${matching
-              ? `<button type="button" class="btn btn-sm btn-sage" data-comm-id="${comm.id}" data-slime-id="${matching.id}">Deliver ${escapeHtml(matching.name)}</button>`
-              : `<span class="card-sub">No unlocked match yet</span>`}
+              ? `<button type="button" class="gbtn gbtn-sm gbtn-primary" data-comm-id="${comm.id}" data-slime-id="${matching.id}">Deliver ${escapeHtml(matching.name)}</button>`
+              : `<span class="panel-sub">No unlocked match yet</span>`}
           </div>
         </div>
       `;
@@ -457,7 +496,6 @@ export function createUiController(getState, actions) {
     lastCodexSig = '';
     lastFeedSig = '';
     renderDuties(state);
-    renderHeroMosaic(state);
     renderPark(state);
     renderSynthesis(state);
     renderRoster(state);
@@ -473,9 +511,9 @@ export function createUiController(getState, actions) {
     const cycleSec = getDutyCycleSec(state, state.activeFocus);
     const ratio = Math.min(1, state.focusProgressSec / cycleSec);
 
-    // Header & Hero fast updates
+    // Compact HUD fast updates
     $('hdr-renown-tier').textContent = tier.title;
-    $('hdr-park-hour').textContent = `· Park Hr ${state.stats.parkHours}`;
+    $('hdr-park-hour').textContent = `· Hr ${state.stats.parkHours}`;
     $('hdr-gold').textContent = `$${state.gold.toLocaleString()}`;
     $('hdr-renown').textContent = state.renown.toLocaleString();
     $('hdr-snacks').textContent = state.snacks.toLocaleString();
@@ -485,17 +523,17 @@ export function createUiController(getState, actions) {
     $('focus-pct-txt').textContent = `${Math.round(ratio * 100)}%`;
     $('park-net-txt').textContent = `${econ.netProfit >= 0 ? '+' : ''}$${econ.netProfit} / hr`;
     $('hero-focus-label').textContent = DUTIES[state.activeFocus].name;
-    $('focus-dial-arc').style.strokeDashoffset = (DIAL_CIRCUMFERENCE * (1 - ratio)).toFixed(2);
+    $('focus-dial-arc').style.strokeDashoffset = (MINI_DIAL_CIRCUMFERENCE * (1 - ratio)).toFixed(2);
 
-    // Transparent Park Economy forecast strip
+    // Park toolbar forecast strip
     $('econ-strip').innerHTML = `
-      <span>Appeal <strong>${econ.totalAppeal}</strong> (${econ.uniqueSpeciesCount} species · ×${econ.diversityMult.toFixed(2)})</span>
+      <span>Appeal <strong>${econ.totalAppeal}</strong> (×${econ.diversityMult.toFixed(2)})</span>
       <span>Visitors <strong>${econ.visitors}/hr</strong></span>
       <span>Tickets <strong>+$${econ.ticketRevenue}</strong></span>
       <span>Gift Blobs <strong>+$${econ.giftGold}</strong></span>
       <span>Upkeep <strong>-$${econ.upkeep}</strong></span>
       <span class="${econ.netProfit >= 0 ? 'good' : 'warn'}">Net ${econ.netProfit >= 0 ? '+' : ''}$${econ.netProfit}/hr</span>
-      ${econ.priceTooHigh ? `<span class="warn">· Tickets feel steep for current Appeal!</span>` : ''}
+      ${econ.priceTooHigh ? `<span class="warn">· Tickets steep!</span>` : ''}
     `;
 
     // Fast duty XP & action bars
@@ -511,7 +549,7 @@ export function createUiController(getState, actions) {
     const actBar = $('duty-act-bar');
     if (actBar) actBar.style.width = `${(ratio * 100).toFixed(1)}%`;
 
-    // Structural diffs (re-render panels only when data actually changes)
+    // Structural diffs
     const expLv = dutyLevelFromXp(state.duties.expedition.xp);
     const dutySig = `${state.activeFocus}:${state.activeBiomeId}:${expLv}:${Math.floor(state.renown / 10)}`;
     const parkSig = `${state.ticketTierId}:${state.snacks}:${state.snackBuffHours}:${Math.floor(state.gold / 20)}:${state.slimes.map((s) => `${s.id}:${s.enclosureId}:${s.escaped}:${maturityLevelFromXp(s.maturityXp)}`).join(',')}:${JSON.stringify(state.enclosures)}`;
@@ -527,7 +565,6 @@ export function createUiController(getState, actions) {
     if (parkSig !== lastParkSig) {
       lastParkSig = parkSig;
       renderPark(state);
-      renderHeroMosaic(state);
     }
     if (rosterSig !== lastRosterSig) {
       lastRosterSig = rosterSig;
@@ -555,22 +592,99 @@ export function createUiController(getState, actions) {
     }
   }
 
-  // Bind static controls once
+  // Bind Title Screen & Game Menu Controls
+  $('btn-title-continue').addEventListener('click', () => {
+    hideTitleScreen();
+    actions.onResumeFromMenu();
+  });
+  $('btn-title-new').addEventListener('click', () => {
+    actions.onStartNewGame();
+    hideTitleScreen();
+  });
+  $('btn-title-guide').addEventListener('click', () => {
+    $('title-guide').classList.toggle('hidden');
+  });
+
+  $('btn-open-menu').addEventListener('click', () => openGameMenu());
+  $('btn-close-menu').addEventListener('click', () => closeGameMenu());
+  $('btn-menu-resume').addEventListener('click', () => closeGameMenu());
+  $('btn-menu-save').addEventListener('click', () => {
+    actions.onManualSave();
+    $('menu-status-msg').textContent = 'Saved!';
+  });
+  $('btn-menu-title').addEventListener('click', () => {
+    closeGameMenu();
+    actions.onManualSave();
+    showTitleScreen(true);
+  });
+  $('btn-export-save').addEventListener('click', () => {
+    $('save-code-box').value = actions.onExportSave();
+    $('save-code-box').select();
+    $('menu-status-msg').textContent = 'Save code exported.';
+  });
+  $('btn-import-save').addEventListener('click', () => {
+    const ok = actions.onImportSave($('save-code-box').value);
+    $('menu-status-msg').textContent = ok ? 'Save imported!' : 'Invalid save code.';
+    if (ok) closeGameMenu();
+  });
+  $('btn-menu-reset').addEventListener('click', () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      $('btn-menu-reset').textContent = 'Click again to confirm';
+      return;
+    }
+    resetArmed = false;
+    $('btn-menu-reset').textContent = 'Reset Sanctuary';
+    actions.onReset();
+    closeGameMenu();
+  });
+
+  // Inline Rename Modal
+  $('btn-cancel-rename').addEventListener('click', () => closeRenameModal());
+  $('btn-confirm-rename').addEventListener('click', () => {
+    if (pendingRenameId) {
+      actions.onNameStrain(pendingRenameId, $('rename-input').value);
+    }
+    closeRenameModal();
+  });
+  $('rename-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && pendingRenameId) {
+      actions.onNameStrain(pendingRenameId, $('rename-input').value);
+      closeRenameModal();
+    } else if (e.key === 'Escape') {
+      closeRenameModal();
+    }
+  });
+
+  // Esc key toggles In-Game Menu
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('rename-modal').classList.contains('hidden')) {
+      closeRenameModal();
+    } else if (!$('game-menu-modal').classList.contains('hidden')) {
+      closeGameMenu();
+    } else if ($('title-overlay').classList.contains('hidden')) {
+      openGameMenu();
+    }
+  });
+
+  // Bind HUD, Tabs, and Gameplay Controls
   $('btn-pause').addEventListener('click', () => actions.onTogglePause());
   $('btn-sim-15m').addEventListener('click', () => actions.onSimulateTime(15 * 60));
-  $('btn-reset').addEventListener('click', () => actions.onReset());
   $('btn-dismiss-offline').addEventListener('click', () => renderOfflineBanner(null));
   $('btn-feed-snacks').addEventListener('click', () => actions.onFeedSnacks());
+  $('hud-duty-chip').addEventListener('click', () => setActiveTab('duties'));
   $('select-parent-a').addEventListener('change', (e) => actions.onSetSynthSlot('A', e.target.value || null));
   $('select-parent-b').addEventListener('change', (e) => actions.onSetSynthSlot('B', e.target.value || null));
   $('chk-synth-snack').addEventListener('change', () => actions.onToggleSynthSnack());
   $('btn-synthesize').addEventListener('click', () => actions.onSynthesize());
   $('select-auto-rehome').addEventListener('change', (e) => actions.onSetAutoRehome(e.target.value));
 
-  for (const tab of $('view-pills').querySelectorAll('[data-view]')) {
-    tab.addEventListener('click', () => setActiveView(tab.dataset.view));
+  for (const tab of $('game-tabs').querySelectorAll('[data-tab]')) {
+    tab.addEventListener('click', () => setActiveTab(tab.dataset.tab));
   }
 
+  // Initialize Live Isometric Park Diorama Canvas
   const parkCanvas = $('park-canvas');
   if (parkCanvas) {
     createParkCanvasController(parkCanvas, getState, {
@@ -579,6 +693,7 @@ export function createUiController(getState, actions) {
         if (!state.enclosures[habitatId]?.unlocked) {
           actions.onUnlockEnclosure(habitatId);
         }
+        setActiveTab('enclosures');
         for (const el of $('enclosure-grid').querySelectorAll('[data-enclosure-card]')) {
           el.classList.toggle('selected', el.dataset.enclosureCard === habitatId);
         }
@@ -591,5 +706,5 @@ export function createUiController(getState, actions) {
     });
   }
 
-  return { syncFull, renderLive, renderOfflineBanner };
+  return { syncFull, renderLive, renderOfflineBanner, showTitleScreen, hideTitleScreen };
 }

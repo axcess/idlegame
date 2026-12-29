@@ -15,6 +15,7 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
 | **007** | `save/007-archive-oakridge-fresh-start` | 2026-12-29 | Archived **Oakridge Prep** into `archive/oakridge-prep/` and cleared repository root for a fresh start |
 | **008** | `save/008-oozepark-ring1-mvp` | 2026-12-29 | Built **Oozepark** Ring 1 MVP (illustrated SVG slimes & habitats, behavioral Gel synergies, DQM generational synthesis, DinoPark ticket pricing, SAO Patron Commissions) |
 | **009** | `save/009-isometric-park-diorama` | 2026-12-29 | Added live 60fps isometric *DinoPark / Zoo Tycoon* park diorama (`parkCanvas.js`) with fenced pens, strolling visitors, central slime fountain, Gift Shop & Ticket Booth |
+| **010** | `save/010-handcrafted-game-ui-menu` | 2026-12-29 | Rebuilt UI/UX into a handcrafted game shell with storybook Title Screen, In-Game Menu (Save/Export/Import/Reset), inline Rename modal, compact HUD, and 5 folder-style game tabs |
 
 ---
 
@@ -164,3 +165,18 @@ Sequential design checkpoints tracked as annotated Git tags (`save/NNN-<slug>`) 
   - Visual 3D isometric fences upgrading from Lv 1 wood → Lv 2 white viewing rail → Lv 3 gold-and-glass conservatory wall.
   - Animated strolling visitors scaled to live Park Hour turnout, hopping modular slimes inside their pens, clickable escaped-slime recalls on the walkway, and floating `+$` Park Hour coin popups.
 - Positioned the Live Sanctuary Park Map right below the Hero in `index.html`, `src/ui/styles.css`, and `src/ui/render.js`.
+
+---
+
+## Save 010 — `save/010-handcrafted-game-ui-menu`
+
+- **Date:** 2026-12-29
+- **Commit Message:** `save(010): rebuild Oozepark into handcrafted game shell with title screen and in-game menu`
+- **Status:** Verified with 5/5 Vitest tests, Vite build, and live headless browser inspection (zero console errors).
+
+### What Changed
+
+- Replaced the SaaS-style hero & stacked cards with a handcrafted tycoon game shell (`index.html`, `src/ui/styles.css`, `src/ui/render.js`, `src/main.js`):
+  - **Storybook Title Screen:** Sits over the live running isometric park with 3 illustrated slime mascots, `Continue Sanctuary` (with save summary), `New Sanctuary`, and collapsible 4-card `Field Guide`.
+  - **In-Game Menu (`Menu` / `Esc`) & Inline Rename Modal:** Resume, Save Now, Export/Import portable JSON save code, Return to Title, 2-click confirmed Reset, and inline Strain Naming (zero browser `window.prompt` popups).
+  - **Compact Game HUD + Folder-Style Tabs:** Tactile beveled game buttons, parchment/walnut palette, mini circular Active Duty dial in HUD, centerpiece isometric park with overlaid visitor speech bubble & profit pill, and 5 folder tabs (`Enclosures`, `Keeper Duties`, `Synthesis Pen`, `Slime Roster`, `Patrons & Codex`).

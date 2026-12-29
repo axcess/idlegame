@@ -3,233 +3,315 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Oozepark — Cozy Slime Sanctuary &amp; Breeding Idle</title>
-  <meta name="description" content="Cozy Melvor-inspired slime sanctuary and breeding idle game: capture wild slimes, compose synergy enclosures, fuse Gen N+1 hybrids, and fulfill Named Patron Commissions." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23fbf7f0' stroke='%236ec486' stroke-width='2.2'/%3E%3Cpath d='M7 21 C7 13 11 9 16 9 C21 9 25 13 25 21 C25 24 21 25 16 25 C11 25 7 24 7 21 Z' fill='%2369c6e8' stroke='%232a7fa3' stroke-width='1.5'/%3E%3Ccircle cx='13' cy='17' r='1.5' fill='%232c241d'/%3E%3Ccircle cx='19' cy='17' r='1.5' fill='%232c241d'/%3E%3C/svg%3E" />
+  <title>Oozepark — Slime Sanctuary &amp; Breeding Idle</title>
+  <meta name="description" content="Cozy Melvor-inspired slime sanctuary and breeding idle game with a live isometric park, procedural slimes, generational synthesis, and Named Patron Commissions." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fbf5e8' stroke='%234f8a5b' stroke-width='2.4'/%3E%3Cpath d='M7 21 C7 13 11 9 16 9 C21 9 25 13 25 21 C25 24 21 25 16 25 C11 25 7 24 7 21 Z' fill='%2369c6e8' stroke='%232a7fa3' stroke-width='1.5'/%3E%3Ccircle cx='13' cy='17' r='1.5' fill='%232c241d'/%3E%3Ccircle cx='19' cy='17' r='1.5' fill='%232c241d'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/src/ui/styles.css" />
 </head>
 <body>
-  <div class="ambient-bg" aria-hidden="true"></div>
+  <!-- =========================================================
+       TITLE SCREEN / START MENU OVERLAY (DinoPark Tycoon Style)
+       ========================================================= -->
+  <div class="title-overlay" id="title-overlay" role="dialog" aria-modal="true" aria-labelledby="title-logo-text">
+    <div class="title-plaque">
+      <div class="title-mascots" id="title-mascots" aria-hidden="true"></div>
+      <div class="title-ribbon">Sanctuary &amp; Breeding Idle</div>
+      <h1 class="title-logo" id="title-logo-text">Oozepark</h1>
+      <p class="title-tagline">Capture wild slimes, compose living isometric enclosures, fuse Gen N+1 hybrids, and earn Master-Breeder Renown.</p>
 
-  <div class="page">
-    <!-- Floating Sanctuary Pill Navigation -->
-    <header class="floating-nav">
-      <div class="brand-lockup">
-        <span class="brand-emblem" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 16 C5 10 8 6 12 6 C16 6 19 10 19 16 C19 19 16 20 12 20 C8 20 5 19 5 16 Z" />
-            <circle cx="9.5" cy="13.5" r="0.8" fill="currentColor" />
-            <circle cx="14.5" cy="13.5" r="0.8" fill="currentColor" />
-          </svg>
-        </span>
-        <span class="brand-name">Oozepark</span>
+      <div class="title-save-preview hidden" id="title-save-preview"></div>
+
+      <div class="title-buttons">
+        <button type="button" class="gbtn gbtn-primary gbtn-lg hidden" id="btn-title-continue">Continue Sanctuary</button>
+        <button type="button" class="gbtn gbtn-warm gbtn-lg" id="btn-title-new">New Sanctuary</button>
+        <button type="button" class="gbtn gbtn-cream" id="btn-title-guide">Field Guide</button>
       </div>
 
-      <nav class="view-pills" id="view-pills" aria-label="Sanctuary views">
-        <button type="button" class="pill-tab active" data-view="all">All Sanctuary</button>
-        <button type="button" class="pill-tab" data-view="park">Enclosures</button>
-        <button type="button" class="pill-tab" data-view="breeding">Synthesis &amp; Nursery</button>
-        <button type="button" class="pill-tab" data-view="patrons">Patrons &amp; Codex</button>
-      </nav>
+      <div class="title-guide hidden" id="title-guide">
+        <div class="guide-grid">
+          <div class="guide-item">
+            <strong>1. Expedition &amp; Care</strong>
+            <span>Pick 1 Melvor-style Keeper Duty at a time. Expeditions capture wild slimes; Care crafts Slime Snacks &amp; recalls runaways.</span>
+          </div>
+          <div class="guide-item">
+            <strong>2. Living Enclosures</strong>
+            <span>Match slimes to biomes, pair Honey/Crystal/Cloud/Pudding Gels for neighbor synergies, and balance Ticket Prices.</span>
+          </div>
+          <div class="guide-item">
+            <strong>3. Generational Synthesis</strong>
+            <span>Raise slimes in pens (M1 → M5), then fuse 2 parents into 1 stronger Gen N+1 offspring to discover hidden Hybrids.</span>
+          </div>
+          <div class="guide-item">
+            <strong>4. Patron Commissions</strong>
+            <span>Breed slimes to spec for named collectors, stamp your Breeder's Mark on rare strains, and unlock new habitats.</span>
+          </div>
+        </div>
+      </div>
 
-      <div class="nav-actions">
-        <button type="button" class="btn btn-soft" id="btn-pause">Pause</button>
-        <button type="button" class="btn btn-cta" id="btn-sim-15m" title="Simulate 15 minutes of cozy sanctuary progress">+15 Min</button>
-        <button type="button" class="btn btn-ghost" id="btn-reset" title="Start a fresh sanctuary">Reset</button>
+      <div class="title-foot">Zero prestige wipes · Deterministic offline catch-up · Auto-saves locally</div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       IN-GAME MENU MODAL (Pause / Save / Export / Import / Reset)
+       ========================================================= -->
+  <div class="modal-backdrop hidden" id="game-menu-modal" role="dialog" aria-modal="true" aria-labelledby="menu-modal-title">
+    <div class="game-modal">
+      <div class="modal-head">
+        <h2 id="menu-modal-title">Sanctuary Menu</h2>
+        <button type="button" class="gbtn gbtn-cream gbtn-sm" id="btn-close-menu">Close</button>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-actions-col">
+          <button type="button" class="gbtn gbtn-primary" id="btn-menu-resume">Resume Sanctuary</button>
+          <button type="button" class="gbtn gbtn-cream" id="btn-menu-save">Save Now</button>
+          <button type="button" class="gbtn gbtn-cream" id="btn-menu-title">Return to Title Screen</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <label class="field-label" for="save-code-box">Backup / Transfer Save Code</label>
+        <textarea id="save-code-box" class="save-textarea mono" rows="3" placeholder="Click Export Save to generate a portable code, or paste a code here and click Import..."></textarea>
+        <div class="modal-row">
+          <button type="button" class="gbtn gbtn-cream gbtn-sm" id="btn-export-save">Export Save</button>
+          <button type="button" class="gbtn gbtn-warm gbtn-sm" id="btn-import-save">Import Save</button>
+          <span class="modal-status" id="menu-status-msg"></span>
+        </div>
+      </div>
+
+      <div class="modal-section modal-danger">
+        <div class="modal-row">
+          <span class="danger-label">Start over from scratch?</span>
+          <button type="button" class="gbtn gbtn-danger gbtn-sm" id="btn-menu-reset">Reset Sanctuary</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       INLINE RENAME STRAIN MODAL (No ugly browser window.prompt!)
+       ========================================================= -->
+  <div class="modal-backdrop hidden" id="rename-modal" role="dialog" aria-modal="true" aria-labelledby="rename-modal-title">
+    <div class="game-modal game-modal-sm">
+      <div class="modal-head">
+        <h2 id="rename-modal-title">Stamp Breeder's Mark</h2>
+        <button type="button" class="gbtn gbtn-cream gbtn-sm" id="btn-cancel-rename">Cancel</button>
+      </div>
+      <p class="modal-note">Naming a Rare+ or Gen 2+ slime stamps your Breeder's Mark on it (+12 Renown &amp; +12% Exhibit Appeal).</p>
+      <input type="text" id="rename-input" class="game-input" maxlength="22" placeholder="Enter strain name..." />
+      <div class="modal-row" style="justify-content:flex-end;margin-top:12px;">
+        <button type="button" class="gbtn gbtn-primary" id="btn-confirm-rename">Save Name</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN GAME SHELL (Compact HUD + Isometric Park + Game Tabs)
+       ========================================================= -->
+  <div class="game-shell">
+    <!-- Top Tactile Game HUD Bar -->
+    <header class="game-hud">
+      <div class="hud-brand">
+        <span class="hud-crest" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 16 C5 10 8 6 12 6 C16 6 19 10 19 16 C19 19 16 20 12 20 C8 20 5 19 5 16 Z" />
+            <circle cx="9.5" cy="13.5" r="0.9" fill="currentColor" />
+            <circle cx="14.5" cy="13.5" r="0.9" fill="currentColor" />
+          </svg>
+        </span>
+        <div>
+          <div class="hud-title">Oozepark</div>
+          <div class="hud-sub"><span id="hdr-renown-tier">Local Keeper</span> <span class="mono" id="hdr-park-hour">· Hr 0</span></div>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="hud-stat">
+          <span class="hud-stat-label">Gold</span>
+          <strong class="hud-stat-val mono" id="hdr-gold">$180</strong>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-stat-label">Renown</span>
+          <strong class="hud-stat-val mono" id="hdr-renown">0</strong>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-stat-label">Snacks</span>
+          <strong class="hud-stat-val mono" id="hdr-snacks">4</strong>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-stat-label">Codex</span>
+          <strong class="hud-stat-val mono" id="hdr-codex">3 / 8</strong>
+        </div>
+      </div>
+
+      <!-- Compact Active Duty Mini-Dial in HUD -->
+      <div class="hud-duty" id="hud-duty-chip" title="Click to view Keeper Duties">
+        <svg class="mini-dial-svg" viewBox="0 0 40 40" aria-hidden="true">
+          <circle class="mini-dial-track" cx="20" cy="20" r="16" />
+          <circle class="mini-dial-arc" id="focus-dial-arc" cx="20" cy="20" r="16" />
+        </svg>
+        <div class="hud-duty-info">
+          <span class="hud-duty-name" id="hero-focus-label">Wild Expedition</span>
+          <span class="hud-duty-pct mono" id="focus-pct-txt">0%</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="gbtn gbtn-cream gbtn-sm" id="btn-pause">Pause</button>
+        <button type="button" class="gbtn gbtn-warm gbtn-sm" id="btn-sim-15m" title="Simulate 15 minutes of sanctuary progress">+15m</button>
+        <button type="button" class="gbtn gbtn-dark gbtn-sm" id="btn-open-menu">Menu</button>
       </div>
     </header>
 
-    <!-- Offline / Fast-Forward Banner -->
+    <!-- Offline / Fast-Forward Notice -->
     <div class="notice-bar hidden" id="offline-banner" role="status" aria-live="polite">
       <span id="offline-banner-text"></span>
       <button type="button" class="btn-link" id="btn-dismiss-offline">Dismiss</button>
     </div>
 
-    <!-- Cozy Hero Banner + Circular Warm Progress Dial + Showcase Slimes -->
-    <section class="hero-card">
-      <div class="hero-copy">
-        <div class="hero-badge">
-          <span class="badge-dot"></span>
-          <span id="hdr-renown-tier">Local Keeper</span>
-          <span class="mono" id="hdr-park-hour">· Park Hr 0</span>
-        </div>
-        <h1 class="hero-title">
-          Breed Rare <span class="accent-blue">Slimes</span> &amp; Grow Your <span class="accent-warm">Sanctuary.</span>
-        </h1>
-        <div class="visitor-bubble" id="visitor-bubble">
+    <!-- CENTERPIECE: Live Isometric Sanctuary Park Viewport -->
+    <section class="park-viewport">
+      <div class="iso-stage">
+        <canvas id="park-canvas" aria-label="Live isometric Oozepark diorama"></canvas>
+
+        <!-- Floating Visitor Speech Bubble overlaid like classic Tycoon games -->
+        <div class="visitor-toast" id="visitor-bubble">
           "Welcome to Oozepark! The slimes look so happy today."
         </div>
 
-        <div class="metrics-grid">
-          <div class="metric-chip">
-            <span class="metric-label">Sanctuary Gold</span>
-            <strong class="metric-val mono" id="hdr-gold">$180</strong>
-          </div>
-          <div class="metric-chip">
-            <span class="metric-label">Breeder Renown</span>
-            <strong class="metric-val mono" id="hdr-renown">0</strong>
-          </div>
-          <div class="metric-chip">
-            <span class="metric-label">Slime Snacks</span>
-            <strong class="metric-val mono" id="hdr-snacks">4</strong>
-          </div>
-          <div class="metric-chip">
-            <span class="metric-label">Slime Codex</span>
-            <strong class="metric-val mono" id="hdr-codex">3 / 8</strong>
-          </div>
-        </div>
+        <!-- Floating Park Net Profit Pill -->
+        <div class="profit-pill mono" id="park-net-txt">+$0 / hr</div>
       </div>
 
-      <div class="hero-visuals">
-        <!-- Tactile Warm Circular Dial (Active Focus Cycle) -->
-        <div class="dial-widget">
-          <svg class="dial-svg" viewBox="0 0 140 140" aria-hidden="true">
-            <defs>
-              <linearGradient id="warmArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#f4c76b" />
-                <stop offset="55%" stop-color="#e59342" />
-                <stop offset="100%" stop-color="#c9653b" />
-              </linearGradient>
-            </defs>
-            <circle class="dial-track" cx="70" cy="70" r="54" />
-            <circle class="dial-arc" id="focus-dial-arc" cx="70" cy="70" r="54" stroke="url(#warmArcGrad)" />
-          </svg>
-          <div class="dial-center">
-            <span class="dial-eyebrow">Active Duty</span>
-            <strong class="dial-pct mono" id="focus-pct-txt">0%</strong>
-            <span class="dial-sub mono" id="park-net-txt">+$0 / hr</span>
-          </div>
-          <div class="dial-footer">
-            <span class="dial-focus-pill" id="hero-focus-label">Wild Expedition</span>
-          </div>
-        </div>
-
-        <!-- 2x2 Featured Exhibited Slimes Showcase -->
-        <div class="hero-mosaic" id="hero-mosaic" aria-label="Featured sanctuary slimes"></div>
-      </div>
-    </section>
-
-    <!-- Live Isometric Park Overview (DinoPark Tycoon / Zoo Tycoon Diorama) & Enclosures -->
-    <section class="cozy-card section-block" data-section="park">
-      <div class="card-head">
-        <div>
-          <h2 class="card-title">Live Sanctuary Park Map &amp; Economy</h2>
-          <p class="card-sub">Click any fenced enclosure on the isometric map to inspect or upgrade it—and click escaped slimes to coax them back!</p>
-        </div>
+      <!-- Bottom Park Control Strip -->
+      <div class="park-toolbar">
+        <div class="econ-strip mono" id="econ-strip"></div>
         <div class="park-controls">
           <div class="ticket-pills" id="ticket-pills" role="group" aria-label="Ticket price tier"></div>
-          <button type="button" class="btn btn-sm btn-warm" id="btn-feed-snacks">Serve Snacks (+25% Appeal)</button>
+          <button type="button" class="gbtn gbtn-warm gbtn-sm" id="btn-feed-snacks">Serve Snacks (4)</button>
         </div>
       </div>
-
-      <div class="iso-park-wrap">
-        <canvas id="park-canvas" aria-label="Live isometric Oozepark diorama"></canvas>
-      </div>
-
-      <div class="econ-strip mono" id="econ-strip"></div>
-      <div class="enclosure-grid" id="enclosure-grid"></div>
     </section>
 
-    <!-- Keeper's Active Focus (3-Column Melvor Cards) -->
-    <section class="section-block" data-section="park">
-      <div class="section-head centered">
-        <h2 class="section-title">Keeper's Focus</h2>
-        <p class="section-desc">Choose 1 active duty while your enclosures entertain visitors and mature slimes continuously.</p>
-      </div>
-      <div class="duty-grid" id="duty-grid"></div>
-    </section>
+    <!-- GAME TABS NAVIGATION BAR -->
+    <nav class="game-tabs" id="game-tabs" role="tablist" aria-label="Sanctuary panels">
+      <button type="button" class="game-tab active" data-tab="enclosures" role="tab" aria-selected="true">Enclosures</button>
+      <button type="button" class="game-tab" data-tab="duties" role="tab" aria-selected="false">Keeper Duties</button>
+      <button type="button" class="game-tab" data-tab="synthesis" role="tab" aria-selected="false">Synthesis Pen</button>
+      <button type="button" class="game-tab" data-tab="roster" role="tab" aria-selected="false">Slime Roster <span class="tab-count mono" id="tab-roster-count">3</span></button>
+      <button type="button" class="game-tab" data-tab="patrons" role="tab" aria-selected="false">Patrons &amp; Codex <span class="tab-count mono" id="tab-patron-count">0/8</span></button>
+    </nav>
 
-    <!-- Main Two-Column Workspace: Synthesis + Nursery | Patrons + Codex + Feed -->
-    <main class="workspace-grid">
-      <div class="col-stack">
-        <!-- Monster Rancher / DQM Generational Synthesis Pen -->
-        <section class="cozy-card" data-section="breeding">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title">Synthesis Pen</h3>
-              <p class="card-sub">Fuse 2 raised slimes into a stronger Gen N+1 offspring and discover hidden Pedigree Hybrids.</p>
+    <!-- TABBED GAME PANELS -->
+    <main class="panel-stage">
+      <!-- TAB 1: ENCLOSURES -->
+      <section class="game-panel" data-panel="enclosures">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Sanctuary Enclosures</h2>
+            <p class="panel-sub">Click any pen on the isometric map above to jump right to it. Pair Honey, Crystal, Cloud, and Pudding Gels for neighbor synergies.</p>
+          </div>
+        </div>
+        <div class="enclosure-grid" id="enclosure-grid"></div>
+      </section>
+
+      <!-- TAB 2: KEEPER DUTIES (Melvor 1-Active-Focus) -->
+      <section class="game-panel hidden" data-panel="duties">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Keeper's Active Focus</h2>
+            <p class="panel-sub">Choose 1 active duty while your enclosures entertain visitors and mature slimes continuously.</p>
+          </div>
+        </div>
+        <div class="duty-grid" id="duty-grid"></div>
+      </section>
+
+      <!-- TAB 3: SYNTHESIS PEN (DQM / Monster Rancher Fusion) -->
+      <section class="game-panel hidden" data-panel="synthesis">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Synthesis Pen</h2>
+            <p class="panel-sub">Fuse 2 raised slimes into 1 stronger Gen N+1 offspring. Watch for hidden Pedigree Hybrid silhouettes!</p>
+          </div>
+          <span class="soft-badge mono" id="synth-mastery-badge">Study Lv 1</span>
+        </div>
+
+        <div class="synth-selectors">
+          <label class="field">
+            <span>Parent A</span>
+            <select id="select-parent-a" aria-label="Synthesis Parent A"></select>
+          </label>
+          <label class="field">
+            <span>Parent B</span>
+            <select id="select-parent-b" aria-label="Synthesis Parent B"></select>
+          </label>
+        </div>
+
+        <div class="synth-preview" id="synth-preview"></div>
+
+        <div class="synth-actions">
+          <label class="snack-toggle">
+            <input type="checkbox" id="chk-synth-snack" />
+            <span>Infuse 1 Slime Snack (+14% Mutation Odds)</span>
+          </label>
+          <button type="button" class="gbtn gbtn-primary" id="btn-synthesize" disabled>Synthesize Gen N+1</button>
+        </div>
+      </section>
+
+      <!-- TAB 4: SLIME ROSTER & NURSERY -->
+      <section class="game-panel hidden" data-panel="roster">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Slime Roster &amp; Nursery</h2>
+            <p class="panel-sub">Assign slimes to enclosures, lock prized favorites, stamp your Breeder's Mark, or rehome extras.</p>
+          </div>
+          <div class="nursery-tools">
+            <span class="soft-badge mono" id="nursery-count">3 / 24</span>
+            <select id="select-auto-rehome" class="mini-select" aria-label="Auto-rehome rarity filter">
+              <option value="-1">Auto-Rehome: Off</option>
+              <option value="0">Auto-Rehome: Common</option>
+              <option value="1">Auto-Rehome: Uncommon &amp; below</option>
+            </select>
+          </div>
+        </div>
+        <div class="slime-roster" id="slime-roster"></div>
+      </section>
+
+      <!-- TAB 5: PATRONS, CODEX & CHRONICLE -->
+      <section class="game-panel hidden" data-panel="patrons">
+        <div class="patrons-layout">
+          <div>
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Named Patron Commissions</h2>
+                <p class="panel-sub">Breed slimes to spec for renowned collectors to earn Gold, Renown, and biome permits.</p>
+              </div>
+              <span class="soft-badge mono" id="patron-count">0 / 8 Filled</span>
             </div>
-            <span class="soft-badge mono" id="synth-mastery-badge">Study Lv 1</span>
-          </div>
+            <div class="patron-list" id="patron-list"></div>
 
-          <div class="synth-selectors">
-            <label class="field">
-              <span>Parent A</span>
-              <select id="select-parent-a" aria-label="Synthesis Parent A"></select>
-            </label>
-            <label class="field">
-              <span>Parent B</span>
-              <select id="select-parent-b" aria-label="Synthesis Parent B"></select>
-            </label>
-          </div>
-
-          <div class="synth-preview" id="synth-preview"></div>
-
-          <div class="synth-actions">
-            <label class="snack-toggle">
-              <input type="checkbox" id="chk-synth-snack" />
-              <span>Infuse 1 Slime Snack (+14% Mutation Odds)</span>
-            </label>
-            <button type="button" class="btn btn-cta" id="btn-synthesize" disabled>Synthesize Gen N+1</button>
-          </div>
-        </section>
-
-        <!-- Slime Nursery / Roster -->
-        <section class="cozy-card" data-section="breeding">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title">Slime Roster &amp; Nursery</h3>
-              <p class="card-sub">Assign slimes to enclosures, lock favorites, stamp your Breeder's Mark, or rehome extras.</p>
+            <div class="panel-head" style="margin-top:18px;">
+              <div>
+                <h2 class="panel-title">Sanctuary Chronicle</h2>
+                <p class="panel-sub">Recent captures, hybrid discoveries, escapes, and patron deliveries.</p>
+              </div>
             </div>
-            <div class="nursery-tools">
-              <span class="soft-badge mono" id="nursery-count">3 / 24</span>
-              <select id="select-auto-rehome" class="mini-select" aria-label="Auto-rehome rarity filter">
-                <option value="-1">Auto-Rehome: Off</option>
-                <option value="0">Auto-Rehome: Common</option>
-                <option value="1">Auto-Rehome: Uncommon &amp; below</option>
-              </select>
-            </div>
+            <div class="feed-log" id="feed-log"></div>
           </div>
-          <div class="slime-roster" id="slime-roster"></div>
-        </section>
-      </div>
 
-      <aside class="col-stack">
-        <!-- SAO Named Patron Commissions -->
-        <section class="cozy-card" data-section="patrons">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title">Named Patron Commissions</h3>
-              <p class="card-sub">Breed slimes to spec for renowned collectors to earn Gold, Renown, and biome permits.</p>
+          <div>
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Slime Codex</h2>
+                <p class="panel-sub">Every discovered species grants a permanent Sanctuary-wide perk.</p>
+              </div>
+              <span class="soft-badge mono" id="codex-count">3 / 8</span>
             </div>
-            <span class="soft-badge mono" id="patron-count">0 / 8 Filled</span>
+            <div class="codex-grid" id="codex-grid"></div>
           </div>
-          <div class="patron-list" id="patron-list"></div>
-        </section>
-
-        <!-- Permanent Slime Codex -->
-        <section class="cozy-card" data-section="patrons">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title">Slime Codex</h3>
-              <p class="card-sub">Every discovered species grants a permanent Sanctuary-wide perk.</p>
-            </div>
-            <span class="soft-badge mono" id="codex-count">3 / 8</span>
-          </div>
-          <div class="codex-grid" id="codex-grid"></div>
-        </section>
-
-        <!-- Sanctuary Chronicle -->
-        <section class="cozy-card" data-section="patrons">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title">Sanctuary Chronicle</h3>
-              <p class="card-sub">Captures, hybrid discoveries, escapes, and patron deliveries.</p>
-            </div>
-          </div>
-          <div class="feed-log" id="feed-log"></div>
-        </section>
-      </aside>
+        </div>
+      </section>
     </main>
   </div>
 

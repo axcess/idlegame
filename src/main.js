@@ -1,4 +1,4 @@
-// Entry point for Oozepark: wires localStorage, clamped offline catch-up, 200ms tick loop, and UI.
+// Entry point for Oozepark: wires Title Screen, Game Menu, localStorage, clamped offline catch-up, 200ms tick loop, and UI.
 
 import { SIM_CONFIG } from './data/config.js';
 import {
@@ -35,12 +35,12 @@ function loadOrCreate() {
     if (loaded) {
       const elapsedSec = Math.floor((Date.now() - (loaded.lastSavedAt || Date.now())) / 1000);
       const summary = elapsedSec >= 20 ? simulateOffline(loaded, elapsedSec) : null;
-      return { state: loaded, summary };
+      return { state: loaded, summary, hasExistingSave: true };
     }
   } catch {
     // Fallback to new sanctuary if storage is blocked
   }
-  return { state: createInitialState(), summary: null };
+  return { state: createInitialState(), summary: null, hasExistingSave: false };
 }
 
 function saveState(state) {
@@ -55,6 +55,31 @@ const booted = loadOrCreate();
 let state = booted.state;
 
 const ui = createUiController(() => state, {
+  onResumeFromMenu() {
+    state.paused = false;
+    ui.syncFull();
+  },
+  onStartNewGame() {
+    state = createInitialState();
+    saveState(state);
+    ui.renderOfflineBanner(null);
+    ui.syncFull();
+  },
+  onManualSave() {
+    saveState(state);
+  },
+  onExportSave() {
+    return serializeState(state);
+  },
+  onImportSave(raw) {
+    const loaded = deserializeState(String(raw || '').trim());
+    if (!loaded) return false;
+    state = loaded;
+    saveState(state);
+    ui.renderOfflineBanner(null);
+    ui.syncFull();
+    return true;
+  },
   onSetFocus(dutyId) {
     if (setActiveFocus(state, dutyId)) {
       saveState(state);
@@ -98,11 +123,8 @@ const ui = createUiController(() => state, {
       ui.renderLive();
     }
   },
-  onNameStrain(slimeId) {
-    const slime = state.slimes.find((s) => s.id === slimeId);
-    if (!slime) return;
-    const entered = window.prompt('Name this slime strain (stamps your Breeder\'s Mark on Rare+ / Gen 2+ slimes):', slime.name);
-    if (entered && nameSlimeStrain(state, slimeId, entered)) {
+  onNameStrain(slimeId, newName) {
+    if (nameSlimeStrain(state, slimeId, newName)) {
       saveState(state);
       ui.renderLive();
     }
@@ -186,6 +208,7 @@ const ui = createUiController(() => state, {
 });
 
 ui.syncFull();
+ui.showTitleScreen(booted.hasExistingSave);
 if (booted.summary) ui.renderOfflineBanner(booted.summary);
 
 setInterval(() => {
